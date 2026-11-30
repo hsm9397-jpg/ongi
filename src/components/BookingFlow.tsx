@@ -255,36 +255,34 @@ function BranchInfo({ b }: { b: PubBranch }) {
   );
 }
 
-/** 한 달 달력: 예약 가능한 날만 누를 수 있음 */
+/** 달력: 예약 가능한 기간을 달이 넘어가도 한 화면에 이어서 보여줌 (2026-11-30 대표) */
 export function MonthCalendar({ days, selected, onPick }: { days: Record<string, Slot[]>; selected: string | null; onPick: (d: string) => void }) {
   const keys = Object.keys(days).sort();
-  const months = Array.from(new Set(keys.map((k) => k.slice(0, 7))));
-  const [idx, setIdx] = useState(() => Math.max(0, months.indexOf((selected ?? keys[0] ?? "").slice(0, 7))));
-  const ym = months[Math.min(idx, months.length - 1)];
-  if (!ym) return null;
-  const [y, m] = ym.split("-").map(Number);
-  const lead = new Date(y, m - 1, 1).getDay();
-  const last = new Date(y, m, 0).getDate();
-  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: last }, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(null);
+  if (!keys.length) return null;
+  const first = dateObj(keys[0]), lastDay = dateObj(keys[keys.length - 1]);
+  const start = new Date(first); start.setDate(start.getDate() - start.getDay());
+  const end = new Date(lastDay); end.setDate(end.getDate() + (6 - end.getDay()));
+  const cells: Date[] = [];
+  for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) cells.push(new Date(d));
+  const m1 = first.getMonth() + 1, m2 = lastDay.getMonth() + 1;
   return (
     <div className="cal">
-      <div className="cal-head">
-        <button className="cal-nav" aria-label="이전 달" disabled={idx <= 0} onClick={() => setIdx(idx - 1)}>‹</button>
-        <b>{y}년 {m}월</b>
-        <button className="cal-nav" aria-label="다음 달" disabled={idx >= months.length - 1} onClick={() => setIdx(idx + 1)}>›</button>
+      <div className="cal-head cal-head-one">
+        <b>{first.getFullYear()}년 {m1}월{m2 !== m1 ? ` ~ ${lastDay.getFullYear() !== first.getFullYear() ? `${lastDay.getFullYear()}년 ` : ""}${m2}월` : ""}</b>
       </div>
       <div className="cal-grid">
         {DOW.map((d, i) => <span key={d} className={`cal-dow${i === 0 ? " sun" : i === 6 ? " sat" : ""}`}>{d}</span>)}
-        {cells.map((d, i) => {
-          if (d == null) return <span key={`e${i}`} />;
-          const key = ymd(y, m - 1, d);
+        {cells.map((dt) => {
+          const y = dt.getFullYear(), mo = dt.getMonth(), d = dt.getDate();
+          const key = ymd(y, mo, d);
           const slots = days[key];
           const n = slots ? slots.filter((x) => x.available).length : 0;
           const state = !slots ? "out" : n ? "open" : "full";
+          const monthMark = d === 1 || key === keys[0];
           return (
-            <button key={key} className={`cal-day ${state}`} disabled={state !== "open"} aria-pressed={selected === key} onClick={() => onPick(key)}
-              aria-label={`${m}월 ${d}일 ${state === "open" ? `${n}자리` : state === "full" ? "마감" : "예약 불가"}`}>
+            <button key={key} className={`cal-day ${state}${monthMark ? " mstart" : ""}`} disabled={state !== "open"} aria-pressed={selected === key} onClick={() => onPick(key)}
+              aria-label={`${mo + 1}월 ${d}일 ${state === "open" ? `${n}자리` : state === "full" ? "마감" : "예약 불가"}`}>
+              {monthMark && <i className="cal-m">{mo + 1}월</i>}
               <b>{d}</b>
               <small>{state === "open" ? `${n}자리` : state === "full" ? "마감" : ""}</small>
             </button>

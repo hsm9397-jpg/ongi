@@ -85,6 +85,10 @@ input,select,textarea{font-size:15px;color:var(--fg);background:var(--bg);border
 .cal-day.full small{color:var(--muted)}
 .cal-day.full b,.cal-day.out b{color:var(--muted);opacity:.55}
 .cal-day:disabled{cursor:default}
+.cal-head-one{justify-content:center}
+.cal-day{position:relative}
+.cal-m{position:absolute;top:1px;left:4px;font-style:normal;font-size:9.5px;font-weight:600;color:var(--terra);line-height:1}
+.cal-day[aria-pressed="true"] .cal-m{color:var(--surface)}
 .cal-day[aria-pressed="true"]{background:var(--brown);border-color:var(--brown);color:var(--surface)}
 .cal-day[aria-pressed="true"] small{color:var(--surface)}
 
