@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 /** 처음에 보여줄 예약 수 (스케줄 고정 회원은 일정이 많아서) */
 const SHOW = 3;
-import { KAKAO_CHAT_URL, MonthCalendar, api, type Slot } from "./BookingFlow";
+import { KAKAO_CHAT_URL, MonthCalendar, api, fmtH, type Slot } from "./BookingFlow";
 
 type Hist = { t: "book" | "change" | "cancel"; date: string; hour: number; minute: number; to?: { date: string; hour: number; minute: number }; sameDay?: boolean };
 const ymd = (date: string, hour: number, minute: number) => `${date.slice(2).replace(/-/g, ".")} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
@@ -14,7 +14,7 @@ const day = (date: string) => {
   const [y, m, d] = date.split("-").map(Number);
   return `${m}월 ${d}일 (${DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`;
 };
-const when = (i: { date: string; hour: number; minute?: number }) => `${day(i.date)} ${String(i.hour).padStart(2, "0")}:${String(i.minute ?? 0).padStart(2, "0")}`;
+const when = (i: { date: string; hour: number; minute?: number }) => `${day(i.date)} ${String(Math.floor(i.hour)).padStart(2, "0")}:${String(i.minute ?? Math.round((i.hour % 1) * 60)).padStart(2, "0")}`;
 
 /** 회원 페이지: 다가오는 내 예약 + 바로 변경·취소 (본인 확인된 폰이라 4자리를 다시 묻지 않음) */
 export default function MyBookings({ token, last4 }: { token: string; last4?: string }) {
@@ -140,7 +140,7 @@ export default function MyBookings({ token, last4 }: { token: string; last4?: st
                   {days && pickDay && (
                     <div className="times">
                       {slots.map((s) => (
-                        <button key={s.hour} className="chip" disabled={!s.available} aria-pressed={hour === s.hour} onClick={() => setHour(s.hour)}>{s.hour}:00</button>
+                        <button key={s.hour} className="chip" disabled={!s.available} aria-pressed={hour === s.hour} onClick={() => setHour(s.hour)}>{fmtH(s.hour)}</button>
                       ))}
                     </div>
                   )}

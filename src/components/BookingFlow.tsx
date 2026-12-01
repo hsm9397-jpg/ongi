@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 
 type PubBranch = { id: string; name: string; short: string; womenOnly: boolean; hidden: boolean; only?: "pt"; bookable: boolean; trialClosed: boolean; desc: string; notice: string; address: string; mapQuery: string; naverTrial: string; naverPt: string; photos: string[]; waitlist: boolean; lat: number; lng: number; trainers: { id: string; name: string }[] };
 export type Slot = { hour: number; available: boolean };
+/** 10 → "10:00", 10.5 → "10:30" (30분 단위 선생님) */
+export const fmtH = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 type Membership = { branch: string; branchName: string; trainerId?: string; trainers: { id: string; name: string; selfBook?: boolean }[] };
 type Done = { kind: "trial" | "member" | "pt"; branchName: string; date: string; hour: number; minutes: number; trainerName: string; name: string };
 
@@ -85,7 +87,7 @@ function ManageBookings() {
     setErr(""); setBusy(true);
     try {
       await api("/api/my/cancel", { method: "POST", body: JSON.stringify({ token: b.token, who: b.who, last4 }) });
-      setMsg(`${fmtDay(b.date)} ${b.hour}:00 예약을 취소했어요.`);
+      setMsg(`${fmtDay(b.date)} ${fmtH(b.hour)} 예약을 취소했어요.`);
       setConfirmCancel(null);
       await lookup();
     } catch (e) {
@@ -117,7 +119,7 @@ function ManageBookings() {
     setErr(""); setBusy(true);
     try {
       await api("/api/my/change", { method: "POST", body: JSON.stringify({ token: changing.token, who: changing.who, last4, date: day, hour }) });
-      setMsg(`${fmtDay(day)} ${hour}:00으로 변경했어요.`);
+      setMsg(`${fmtDay(day)} ${fmtH(hour)}으로 변경했어요.`);
       setChanging(null);
       await lookup();
     } catch (e) {
@@ -207,14 +209,14 @@ function ManageBookings() {
                     <div className="times">
                       {slots.map((s) => (
                         <button key={s.hour} className="chip" disabled={!s.available} aria-pressed={hour === s.hour} onClick={() => setHour(s.hour)}>
-                          {s.hour}:00
+                          {fmtH(s.hour)}
                         </button>
                       ))}
                     </div>
                   )}
                   <div className="mybook-actions">
                     <button className="primary" disabled={busy || !day || hour == null} onClick={change}>
-                      {busy ? "변경 중…" : day && hour != null ? `${fmtDay(day)} ${hour}:00으로 변경` : "새 시간을 골라주세요"}
+                      {busy ? "변경 중…" : day && hour != null ? `${fmtDay(day)} ${fmtH(hour)}으로 변경` : "새 시간을 골라주세요"}
                     </button>
                     <button className="ghost" onClick={() => setChanging(null)}>닫기</button>
                   </div>
@@ -838,7 +840,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
           <b>✓ 예약이 확정됐어요</b>
           <ul>
             {booked.map((b) => (
-              <li key={`${b.date}-${b.hour}`}>{fmtDay(b.date)} {b.hour}:00 · {b.trainerName} 선생님</li>
+              <li key={`${b.date}-${b.hour}`}>{fmtDay(b.date)} {fmtH(b.hour)} · {b.trainerName} 선생님</li>
             ))}
           </ul>
           <small>이어서 다른 날짜도 바로 잡을 수 있어요. 변경·취소는 &apos;내 예약&apos;에서 할 수 있고, 당일 취소는 차감됩니다.</small>
@@ -860,7 +862,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
           <div className="times">
             {slots.map((s) => (
               <button key={s.hour} className="chip" disabled={!s.available} aria-pressed={hour === s.hour} onClick={() => { setHour(s.hour); setErr(""); focusOn(kind === "member" ? "bk-go" : "bk-info", kind === "member" ? "center" : "start"); }}>
-                {s.hour}:00
+                {fmtH(s.hour)}
               </button>
             ))}
           </div>
@@ -899,7 +901,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
 
       {days && day && hour != null && (
         <button id="bk-go" className="primary" disabled={busy} onClick={confirm}>
-          {busy ? "예약하는 중…" : `${fmtDay(day)} ${hour}:00 예약하기`}
+          {busy ? "예약하는 중…" : `${fmtDay(day)} ${fmtH(hour)} 예약하기`}
         </button>
       )}
       </>
@@ -936,7 +938,7 @@ function DoneView({ done, memberOnly, onReset }: { done: Done; memberOnly: boole
         <dd>{done.branchName}</dd>
         <dt>일시</dt>
         <dd>
-          {fmtDay(done.date)} {done.hour}:00 ({done.minutes}분)
+          {fmtDay(done.date)} {fmtH(done.hour)} ({done.minutes}분)
         </dd>
         <dt>담당</dt>
         <dd>{done.trainerName} 선생님</dd>

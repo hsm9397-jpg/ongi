@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BOOKING, calendarIdOf, getBranch, memberDbIdsOf } from "@/config/branches";
+import { BOOKING, calendarIdOf, getBranch, memberDbIdsOf, validHour } from "@/config/branches";
 import { isValidName, readNameToken, isSharerOf, ownerOfSharer, splitWho, validMembers } from "@/lib/members";
 import { pickTrainer } from "@/lib/availability";
 import { carveOpen, createEvent } from "@/lib/google";
@@ -29,11 +29,11 @@ export async function POST(req: Request) {
   const who = body.kind === "member" && body.who ? splitWho(readNameToken(body.who)) : null;
   const name = who ? cleanName(who.name) : cleanName(body.name);
   const sharer = who?.sharer ? cleanName(who.sharer) : "";
-  if (!kind || !branch || !branch.open || branch.bookable === false || (kind === "pt") !== (branch.only === "pt") || !isValidDate(date) || !Number.isInteger(hour) || name.length < 2) {
+  if (!kind || !branch || !branch.open || branch.bookable === false || (kind === "pt") !== (branch.only === "pt") || !isValidDate(date) || !validHour(hour) || name.length < 2) {
     return NextResponse.json({ error: "예약 정보가 올바르지 않아요." }, { status: 400 });
   }
 
-  if (!Number.isInteger(hour) || hour < 0 || hour > 23 || kstDate(date, hour).getTime() - Date.now() < BOOKING.minLeadHours * 3_600_000) {
+  if (!validHour(hour) || kstDate(date, hour).getTime() - Date.now() < BOOKING.minLeadHours * 3_600_000) {
     return NextResponse.json({ error: `예약은 ${BOOKING.minLeadHours}시간 이후 운영 시간 안에서만 할 수 있어요.` }, { status: 400 });
   }
 

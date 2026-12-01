@@ -1,4 +1,4 @@
-import { BOOKING, Branch, Trainer, calendarIdOf, trainerHoursOn } from "@/config/branches";
+import { BOOKING, Branch, Trainer, calendarIdOf, trainerHoursOn, validHour } from "@/config/branches";
 import { CalEvent, listEvents } from "./google";
 import { addDays, kstDate, todayKst } from "./time";
 
@@ -45,7 +45,7 @@ function hoursFor(branch: Branch, opens: Opens, date: string, onlyTrainer?: stri
     if (onlyTrainer && t.id !== onlyTrainer) continue;
     for (const h of trainerHoursOn(branch, t, date)) hs.add(h);
     for (const o of opens.get(t.id) ?? [])
-      for (let h = 0; h < 24; h++) {
+      for (let h = 0; h < 24; h += t.stepMinutes === 30 ? 0.5 : 1) {
         const s = kstDate(date, h);
         if (o.start <= s && o.end.getTime() >= s.getTime() + BOOKING.sessionMinutes * 60_000) hs.add(h);
       }
@@ -107,7 +107,7 @@ export async function pickTrainer(
   daysAhead = BOOKING.daysAhead,
   leadHours = BOOKING.minLeadHours
 ): Promise<{ trainer: Trainer; start: Date; end: Date } | null> {
-  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return null;
+  if (!validHour(hour)) return null;
   if (date >= addDays(todayKst(now), daysAhead)) return null;
   const start = bookableStart(date, hour, now, leadHours);
   if (!start) return null;

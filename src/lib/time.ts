@@ -14,6 +14,8 @@ export function addDays(date: string, n: number): string {
 
 /** KST 날짜+시각을 실제 시각(Date)으로 */
 export function kstDate(date: string, hour: number, minute = 0): Date {
+  // 10.5 처럼 소수 시간은 30분으로 (30분 단위 선생님)
+  if (!Number.isInteger(hour)) { minute += Math.round((hour % 1) * 60); hour = Math.floor(hour); }
   const hh = String(hour).padStart(2, "0");
   const mm = String(minute).padStart(2, "0");
   return new Date(`${date}T${hh}:${mm}:00+09:00`);

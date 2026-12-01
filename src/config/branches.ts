@@ -10,6 +10,8 @@ export type Trainer = {
   selfBook?: boolean;
   /** 선생님별 근무 요일·시간: 요일(0=일 ~ 6=토) → [첫 타임, 마지막 타임 시작]. 적힌 요일만 근무. 없으면 지점 시간대 */
   week?: Partial<Record<number, [number, number]>>;
+  /** 30이면 30분 단위로 예약을 받음 (10:00, 10:30, …). 시간은 10.5 = 10:30 처럼 소수로 다룸 (2026-12-02 대표: 송효재) */
+  stepMinutes?: 30 | 60;
   /** 공휴일 휴무 (HOLIDAYS 날짜에는 예약을 받지 않음) */
   holidaysOff?: boolean;
   /** 회원 예약 일정 제목 뒤에 붙일 말 (예: " 근막" → "김온기 근막") */
@@ -79,10 +81,19 @@ export const HOLIDAYS = new Set([
 /** 이 선생님이 그날('YYYY-MM-DD') 예약을 받는 시작 시각들 */
 export function trainerHoursOn(b: Branch, t: Trainer, date: string): number[] {
   if (t.holidaysOff && HOLIDAYS.has(date)) return [];
-  if (!t.week) return hoursOf(b);
-  const w = t.week[new Date(`${date}T00:00:00Z`).getUTCDay()];
-  return w ? Array.from({ length: w[1] - w[0] + 1 }, (_, i) => w[0] + i) : [];
+  const base = !t.week ? hoursOf(b) : (() => {
+    const w = t.week[new Date(`${date}T00:00:00Z`).getUTCDay()];
+    return w ? Array.from({ length: w[1] - w[0] + 1 }, (_, i) => w[0] + i) : [];
+  })();
+  if (t.stepMinutes !== 30 || !base.length) return base;
+  const last = base[base.length - 1];
+  return base.flatMap((h) => (h < last ? [h, h + 0.5] : [h]));
 }
+
+/** 10 → "10:00", 10.5 → "10:30" */
+export const fmtHour = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+/** 예약 시각으로 쓸 수 있는 값인지: 0~23시, 정시 또는 30분 */
+export const validHour = (h: number) => Number.isFinite(h) && h >= 0 && h <= 23.5 && Number.isInteger(h * 2);
 
 /** 이 지점이 예약을 받는 시작 시각들 */
 export const hoursOf = (b: Branch): number[] =>
@@ -186,7 +197,7 @@ export const BRANCHES: Branch[] = [
     open: true,
     trainers: [
       // 송효재 (2026-11-10 대표, 시작 기준): 월화수금 10~20시, 목 10~12시, 토 10~15시 타임, 일 휴무
-      { id: "shj", name: "송효재", calendarEnv: "CAL_SONGHYOJAE", week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 12], 5: [10, 20], 6: [10, 15] } },
+      { id: "shj", name: "송효재", calendarEnv: "CAL_SONGHYOJAE", stepMinutes: 30, week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 12], 5: [10, 20], 6: [10, 15] } },
       { id: "ljm", name: "이정민", calendarEnv: "CAL_LEEJUNGMIN", selfBook: true },
       { id: "hjs", name: "허재성", calendarEnv: "CAL_HEOJAESEONG", week: { 1: [10, 21], 2: [10, 21], 3: [10, 21], 4: [10, 21], 5: [10, 21], 6: [10, 20] } },
     ],

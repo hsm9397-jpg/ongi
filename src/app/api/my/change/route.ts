@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BOOKING, calendarIdOf } from "@/config/branches";
+import { BOOKING, calendarIdOf, validHour } from "@/config/branches";
 import { pickTrainer } from "@/lib/availability";
 import { carveOpen, createEvent, deleteEvent, rescheduleEvent } from "@/lib/google";
 import { loadOwned } from "@/lib/manage";
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const last4 = digitsOnly(body.last4);
   const date = body.date;
   const hour = Number(body.hour);
-  if (!isValidDate(date) || !Number.isInteger(hour)) return NextResponse.json({ error: "바꿀 날짜와 시간을 골라주세요." }, { status: 400 });
+  if (!isValidDate(date) || !validHour(hour)) return NextResponse.json({ error: "바꿀 날짜와 시간을 골라주세요." }, { status: 400 });
   try {
     const r = await loadOwned(body.token, name, last4, "change");
     if ("error" in r) return NextResponse.json({ error: r.error, contact: "contact" in r ? r.contact : undefined }, { status: r.status });
