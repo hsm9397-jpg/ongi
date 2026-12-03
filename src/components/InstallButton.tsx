@@ -32,7 +32,7 @@ export default function InstallButton() {
   };
   return (
     <>
-      <button type="button" className="ghost mp-book mp-c-install" onClick={click}>📲 바탕화면에 온기 추가</button>
+      <button type="button" className="ghost mp-book mp-c-install" onClick={click}>📲 바탕화면에 온기 페이지 추가</button>
       {guide && (
         <div className="pop-bg" onClick={() => setGuide("")}>
           <div className="last1-pop inst-pop" role="dialog" aria-modal="true" aria-label="바탕화면에 추가하는 방법" onClick={(e) => e.stopPropagation()}>
