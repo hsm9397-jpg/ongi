@@ -525,10 +525,10 @@ a.primary.pt-book { display: block; text-align: center; margin-top: 14px; text-d
 .an-warn{font-size:13px!important;color:var(--terra)}
 .an-hl{background:var(--terra-soft);color:var(--terra);font-weight:600;padding:0 4px;border-radius:4px}
 .an-price{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.an-price>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.an-price>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);display:flex;flex-direction:column}
 .an-price span{display:block;font-weight:700;color:var(--brown);margin-bottom:6px;font-size:14px}
-.an-price span small{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
-.an-price ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.an-price span small{font-weight:400;color:var(--muted);font-size:12px;margin:2px 0 0;display:block}
+.an-price ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px;margin-top:auto}
 .an-price li{display:flex;justify-content:space-between}
 .an-new{border-color:var(--terra)!important;background:var(--terra-soft)!important}
 .an-dots{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.6}
