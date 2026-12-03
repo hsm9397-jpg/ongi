@@ -647,8 +647,8 @@ a.primary.pt-book { display: block; text-align: center; margin-top: 14px; text-d
 .mp-me .mp-c-book[aria-pressed=true]{background:#efd6c7}
 .mp-me .mp-c-info{background:#f2eadb;color:#6f5530;border:1px solid #e0d0b0;box-shadow:none}
 .mp-me .mp-c-info[aria-expanded=true]{background:#e9dcc3}
-.mp-me .mp-c-promo{background:#e7eedd;color:#44582c;border:1px solid #cbd8b8;box-shadow:none}
-.mp-me .mp-c-promo[aria-expanded=true]{background:#dbe6cd}
+.mp-me .mp-c-promo{background:#f0e4e6;color:#7a3e4e;border:1px solid #ddc4ca;box-shadow:none}
+.mp-me .mp-c-promo[aria-expanded=true]{background:#e8d6da}
 .mp-promo .promo-item+.promo-item{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .mp-promo h4{margin:0 0 4px}
 .mp-promo small{color:var(--muted)}
