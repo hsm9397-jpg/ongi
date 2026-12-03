@@ -803,3 +803,4 @@ details.contra[open] .contra-sub u{display:none}
 .nu-t{font-weight:700;color:var(--brown);font-size:15px}
 .nu-s{color:var(--terra);font-size:13px}
 .nu-x{background:none;border:0;color:var(--muted);font-size:22px;padding:0 14px;cursor:pointer}
+.an-hl-wrap{-webkit-box-decoration-break:clone;box-decoration-break:clone;line-height:1.9}
