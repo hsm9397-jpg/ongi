@@ -647,6 +647,12 @@ a.primary.pt-book { display: block; text-align: center; margin-top: 14px; text-d
 .mp-me .mp-c-book[aria-pressed=true]{background:#efd6c7}
 .mp-me .mp-c-info{background:#f2eadb;color:#6f5530;border:1px solid #e0d0b0;box-shadow:none}
 .mp-me .mp-c-info[aria-expanded=true]{background:#e9dcc3}
+.mp-me .mp-c-promo{background:#e7eedd;color:#44582c;border:1px solid #cbd8b8;box-shadow:none}
+.mp-me .mp-c-promo[aria-expanded=true]{background:#dbe6cd}
+.mp-promo .promo-item+.promo-item{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.mp-promo h4{margin:0 0 4px}
+.mp-promo small{color:var(--muted)}
+.mp-promo p{margin:6px 0 0}
 /* 직원 화면: 고객의 소리 */
 .voc-br{list-style:none;margin:0;padding:0}
 .voc-br li{display:grid;grid-template-columns:minmax(90px,32%) 1fr auto;gap:10px;align-items:center;padding:5px 0;font-size:14px}

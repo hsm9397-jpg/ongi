@@ -1,6 +1,7 @@
 "use client";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import MemberInfo from "./MemberInfo";
+import MemberPromo from "./MemberPromo";
 import MyBookings from "./MyBookings";
 import { TermsDialog, TermsPopup } from "./Terms";
 
@@ -142,6 +143,7 @@ export default function MemberPortal({ groups, kakao, booking, notices }: { grou
             )}
             {showBook && booking && <div id="mp-booking" className="mp-booking">{booking}</div>}
             <MemberInfo token={me.token} />
+            <MemberPromo />
           </>
         )}
         <button className="mp-forget" onClick={forget}>로그아웃</button>
