@@ -75,8 +75,9 @@ export default function AnnivNotice() {
         <section id="price-notice" className="mp-card an-card">
           <h2>2027년 이용금액 조정 사전 안내</h2>
           <p><b>온기는 2027년 1월 1일부터 모든 프로그램의 이용 금액 표기를 부가세 포함가로 변경합니다.</b></p>
-          <p className="an-big"><span className="an-hl">모든 프로그램 가격 동결</span></p>
+          <p className="an-big"><span className="an-hl">근막이완 · PT 이용 금액 동결</span></p>
           <p className="an-warn">※ 본점의 근막이완은 가격이 인상됩니다. 이 가격 인상은 2027년 1월 1일 이후 신규 회원에게만 해당하며, 기존 회원님께는 해당되지 않고 기존과 동일한 가격으로 이용 가능합니다.</p>
+          <p className="an-warn">※ 금액권은 구성이 변경됩니다. (아래 안내 참고)</p>
           <p>지난 1년간 예상보다 훨씬 많은 분들이 온기를 찾아주셨고, 현재는 여러 지점에서 예약 수요가 공급 가능한 범위를 넘어서는 상황이 반복되고 있습니다.</p>
           <p>이에 온기는 단순히 더 많은 예약을 받기 위해 운영 밀도를 높이기보다, 한 분 한 분에게 제공되는 시간과 서비스의 품질을 유지하는 것을 우선하기로 결정했습니다.</p>
           <p>이러한 변화와 함께 2027년 1월 1일부터 본점(온기PT&amp;근막이완)의 근막이완 이용금액이 아래와 같이 조정됩니다.</p>
@@ -90,11 +91,25 @@ export default function AnnivNotice() {
               <ul><li>1회 <b>13.2만원</b></li><li>5회 <b>60.5만원</b></li><li>10회 <b>110만원</b></li></ul>
             </div>
           </div>
+          <p>금액권은 2027년 1월 1일부터 아래와 같이 변경됩니다.</p>
+          <div className="an-price">
+            <div>
+              <span>현재 금액권 <small>부가세 별도</small></span>
+              <ul><li>결제 <b>300만원</b></li><li>적립 <b>15만원</b></li><li>총 <b>315만원</b></li></ul>
+              <p className="an-sub">부가세 제외한 패키지권 최저 단가로 차감</p>
+            </div>
+            <div className="an-new">
+              <span>2027년부터 <small>부가세 포함</small></span>
+              <ul><li>결제 <b>275만원</b></li><li>적립 <b>10만원</b></li><li>총 <b>285만원</b></li></ul>
+              <p className="an-sub">부가세 포함한 패키지권 최저 단가로 차감</p>
+            </div>
+          </div>
           <p className="an-warn">여신금융법 기준에 따라 부가세가 포함된 금액으로 변경됩니다. 카드, 계좌이체, 현금 모두 동일하며 현금 결제 시 현금 영수증을 발행해드립니다.</p>
           <h3>조정 금액 요약</h3>
           <ul className="an-dots">
-            <li>본점 제외 기존 공급가 동결, 부가세만 합산 표기</li>
+            <li>본점 근막이완 · 금액권 제외 기존 공급가 동결, 부가세만 합산 표기</li>
             <li><b className="an-hl an-hl-wrap">대표가 진행하는 본점의 근막이완 서비스 가격만 인상되지만 기존 회원님들께는 적용되지 않으며, 2027년 1월 1일 이후 ‘신규’ 회원님들 대상입니다.</b></li>
+            <li>금액권은 275만원(부가세 포함) 결제 시 10만원 적립, 총 285만원이며 부가세 포함한 패키지권 최저 단가로 차감됩니다.</li>
           </ul>
           <p>가격 이상의 가치를 느끼실 수 있도록, 서비스의 품질과 공간, 그리고 온기만의 컨디셔닝 경험을 더욱 발전시켜 나가겠습니다.</p>
           <p>모든 분들께 감사드립니다.</p>
@@ -106,7 +121,7 @@ export default function AnnivNotice() {
 }
 
 /** 공지 수정 알림(2026-12-03 대표): 회원 페이지 첫 방문 1회만 작은 팝업 → 누르면 2027 이용금액 안내로 이동. 약관 첫 팝업이 닫힌 뒤에 뜬다 */
-const UPDATED_KEY = "ongi-notice-upd-20261203";
+const UPDATED_KEY = "ongi-notice-upd-20261203b";
 function NoticeUpdated() {
   const [open, setOpen] = useState(false);
   useEffect(() => {

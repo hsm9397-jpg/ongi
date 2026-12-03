@@ -804,3 +804,4 @@ details.contra[open] .contra-sub u{display:none}
 .nu-s{color:var(--terra);font-size:13px}
 .nu-x{background:none;border:0;color:var(--muted);font-size:22px;padding:0 14px;cursor:pointer}
 .an-hl-wrap{-webkit-box-decoration-break:clone;box-decoration-break:clone;line-height:1.9}
+.an-price .an-sub{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
