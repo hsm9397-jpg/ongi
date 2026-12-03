@@ -649,6 +649,12 @@ a.primary.pt-book { display: block; text-align: center; margin-top: 14px; text-d
 .mp-me .mp-c-info[aria-expanded=true]{background:#e9dcc3}
 .mp-me .mp-c-promo{background:#f0e4e6;color:#7a3e4e;border:1px solid #ddc4ca;box-shadow:none}
 .mp-me .mp-c-promo[aria-expanded=true]{background:#e8d6da}
+.mp-me .mp-c-install{background:#fff;color:#5a3a24;border:1px dashed #cdb8a2;box-shadow:none;font-size:16px}
+.promo-anchor{scroll-margin-top:16px;border-radius:14px}
+.promo-flash{animation:promoflash 1.6s ease}
+@keyframes promoflash{0%,100%{box-shadow:0 0 0 0 rgba(122,62,78,0)}30%{box-shadow:0 0 0 6px rgba(122,62,78,.35)}}
+.inst-pop ol{text-align:left;margin:10px 0 6px;padding-left:20px;line-height:1.7}
+.inst-note{font-size:13px;color:var(--muted);margin:6px 0 12px}
 .mp-promo .promo-item+.promo-item{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .mp-promo h4{margin:0 0 4px}
 .mp-promo small{color:var(--muted)}
