@@ -70,8 +70,9 @@ export default function AnnivNotice() {
         </>
       )}
 
+      {now.price && <NoticeUpdated />}
       {now.price && (
-        <section className="mp-card an-card">
+        <section id="price-notice" className="mp-card an-card">
           <h2>2027년 이용금액 조정 사전 안내</h2>
           <p><b>온기는 2027년 1월 1일부터 모든 프로그램의 이용 금액 표기를 부가세 포함가로 변경합니다.</b></p>
           <p className="an-big"><span className="an-hl">모든 프로그램 가격 동결</span></p>
@@ -100,6 +101,42 @@ export default function AnnivNotice() {
           <p className="an-sign">온기穩己 대표 현승민 올림</p>
         </section>
       )}
+    </div>
+  );
+}
+
+/** 공지 수정 알림(2026-12-03 대표): 회원 페이지 첫 방문 1회만 작은 팝업 → 누르면 2027 이용금액 안내로 이동. 약관 첫 팝업이 닫힌 뒤에 뜬다 */
+const UPDATED_KEY = "ongi-notice-upd-20261203";
+function NoticeUpdated() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let seen = false;
+    try { seen = !!localStorage.getItem(UPDATED_KEY); } catch { seen = true; }
+    if (seen) return;
+    const ready = () => {
+      try { if (!localStorage.getItem("ongi-terms-seen")) return false; } catch {}
+      return !document.querySelector(".pop-bg");
+    };
+    const show = () => { try { localStorage.setItem(UPDATED_KEY, "1"); } catch {} setOpen(true); };
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const iv = setInterval(() => { if (ready()) { clearInterval(iv); t = setTimeout(() => ready() ? show() : null, 700); } }, 400);
+    return () => { clearInterval(iv); if (t) clearTimeout(t); };
+  }, []);
+  if (!open) return null;
+  const go = () => {
+    setOpen(false);
+    const el = document.getElementById("price-notice");
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.remove("promo-flash"); void el.offsetWidth; el.classList.add("promo-flash");
+  };
+  return (
+    <div className="nu-pop" role="dialog" aria-label="공지사항 수정 안내">
+      <button className="nu-main" onClick={go}>
+        <span className="nu-t">📢 공지사항이 수정되었습니다</span>
+        <span className="nu-s">2027 이용금액 조정 사전 안내 보기 →</span>
+      </button>
+      <button className="nu-x" aria-label="닫기" onClick={() => setOpen(false)}>×</button>
     </div>
   );
 }
