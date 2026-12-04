@@ -70,7 +70,7 @@ export default function MyBookings({ token, last4 }: { token: string; last4?: st
     }
     setChanging(i); setDays(null); setPickDay(null); setHour(null);
     const q = new URLSearchParams({ branch: i.act.branchId });
-    if (i.act.kind === "member") { q.set("trainer", i.act.trainerId); q.set("change", "1"); }
+    if (i.act.kind === "member") { q.set("trainer", i.act.trainerId); q.set("change", "1"); q.set("around", i.date); }
     try {
       const r = await api<{ days: Record<string, Slot[]> }>(`/api/availability?${q}`);
       // 당일 예약은 오늘 다른 시간으로만 변경 (2026-11-13)

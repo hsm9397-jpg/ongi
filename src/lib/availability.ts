@@ -78,6 +78,14 @@ function bookableStart(date: string, hour: number, now: Date, leadHours = BOOKIN
 }
 
 /** 오늘부터 daysAhead일 동안의 지점 빈자리 */
+/** 회원 시간 변경 때 볼 수 있는 기간: 평소 2주, 예약이 그보다 뒤면 그 예약 날짜 + 7일까지 (2026-12-04, 멀리 잡아둔 예약도 변경 가능하게) */
+export function changeDaysAhead(bookingDate: string | null | undefined, now = new Date()) {
+  const base = BOOKING.memberDaysAhead;
+  if (!bookingDate || !/^\d{4}-\d{2}-\d{2}$/.test(bookingDate)) return base;
+  const diff = Math.round((Date.parse(`${bookingDate}T00:00:00Z`) - Date.parse(`${todayKst(now)}T00:00:00Z`)) / 86_400_000);
+  return Math.min(70, Math.max(base, diff + 8));
+}
+
 export async function getAvailability(branch: Branch, trainerId?: string, now = new Date(), daysAhead = BOOKING.daysAhead, leadHours = BOOKING.minLeadHours): Promise<DaySlots> {
   const first = todayKst(now);
   const from = kstDate(first, 0);

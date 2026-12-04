@@ -103,7 +103,7 @@ function ManageBookings() {
     if (b.changedToday) { setContactPop(true); return; }
     setChanging(b); setDays(null); setDay(null); setHour(null);
     const q = new URLSearchParams({ branch: b.branchId });
-    if (b.kind === "member") { q.set("trainer", b.trainerId); q.set("change", "1"); }
+    if (b.kind === "member") { q.set("trainer", b.trainerId); q.set("change", "1"); q.set("around", b.date); }
     try {
       const r = await api<{ days: Record<string, Slot[]> }>(`/api/availability?${q}`);
       setDays(r.days);

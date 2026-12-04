@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { BOOKING, calendarIdOf, validHour } from "@/config/branches";
-import { pickTrainer } from "@/lib/availability";
+import { changeDaysAhead, pickTrainer } from "@/lib/availability";
 import { carveOpen, createEvent, deleteEvent, rescheduleEvent } from "@/lib/google";
 import { loadOwned } from "@/lib/manage";
 import { readNameToken } from "@/lib/members";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "당일 예약은 오늘 다른 시간으로만 변경할 수 있어요." }, { status: 400 });
     // 회원은 같은 담당 선생님으로만. 체험은 같은 선생님을 먼저, 안 되면 같은 지점의 비어 있는 선생님
     const pick =
-      (await pickTrainer(r.branch, date, hour, r.trainer.id, new Date(), kind === "member" ? BOOKING.memberDaysAhead : BOOKING.daysAhead, kind === "member" ? BOOKING.memberChangeLeadHours : BOOKING.minLeadHours)) ??
+      (await pickTrainer(r.branch, date, hour, r.trainer.id, new Date(), kind === "member" ? changeDaysAhead(kstHourMinute(r.ev.start).date) : BOOKING.daysAhead, kind === "member" ? BOOKING.memberChangeLeadHours : BOOKING.minLeadHours)) ??
       (kind === "trial" ? await pickTrainer(r.branch, date, hour) : null);
     if (!pick) return NextResponse.json({ error: "그 시간은 예약이 어려워요. 다른 시간을 골라주세요." }, { status: 409 });
     const cal = calendarIdOf(pick.trainer)!;
