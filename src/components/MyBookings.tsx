@@ -82,8 +82,10 @@ export default function MyBookings({ token, last4 }: { token: string; last4?: st
       }
       r.days = d;
       setDays(r.days);
+      // 바꾸려는 예약의 날짜를 먼저 보여준다 (가장 가까운 날이 선택돼 다른 예약을 바꾸는 것처럼 보이지 않게)
+      const own = (r.days[i.date] ?? []).some((x) => x.available) ? i.date : null;
       const first = Object.entries(r.days).find(([, s]) => s.some((x) => x.available));
-      setPickDay(first ? first[0] : null);
+      setPickDay(own ?? (first ? first[0] : null));
       setTimeout(() => document.getElementById("mb-change")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     } catch (e) { setErr((e as Error).message); setChanging(null); }
   }
@@ -112,16 +114,17 @@ export default function MyBookings({ token, last4 }: { token: string; last4?: st
       {!items && !err && <p className="mp-note">불러오는 중…</p>}
       {items && (items.length ? (
         <>
+        {items.length > 1 && <p className="mp-note mb-pick-hint">바꾸고 싶은 예약의 &lsquo;이 예약 변경&rsquo;을 눌러주세요.</p>}
         <ul>
           {(showAll ? items : items.slice(0, SHOW)).map((i, k) => (
-            <li key={k}>
+            <li key={k} className={changing === i ? "mb-on" : undefined}>
               <div className="mb-row">
                 <b>{when(i)}</b>
                 <span>{i.branchName} · {i.trainerName} 선생님</span>
               </div>
               {i.act ? (
                 <div className="mb-btns">
-                  <button className="ghost" disabled={busy} aria-pressed={changing === i} onClick={() => startChange(i)}>{changing === i ? "변경 닫기" : "변경"}</button>
+                  <button className="ghost" disabled={busy} aria-pressed={changing === i} onClick={() => startChange(i)}>{changing === i ? "변경 닫기" : "이 예약 변경"}</button>
                   <button
                     className="ghost danger"
                     disabled={busy}
@@ -135,6 +138,7 @@ export default function MyBookings({ token, last4 }: { token: string; last4?: st
               )}
               {changing === i && (
                 <div id="mb-change" className="mychange">
+                  <p className="mb-target">변경할 예약 <b>{when(i)}</b><span>새 날짜와 시간을 골라주세요</span></p>
                   {!days && <p className="mp-note">예약 가능한 시간을 불러오는 중이에요…</p>}
                   {days && <MonthCalendar days={days} selected={pickDay} onPick={(d) => { setPickDay(d); setHour(null); }} />}
                   {days && pickDay && (
