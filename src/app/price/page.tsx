@@ -17,10 +17,11 @@ export default function PricePage() {
           <img src="/logo-solid.png" alt="온기" width={880} height={669} style={{ width: 96, height: "auto", borderRadius: 10 }} />
         </a>
         <h1>서비스 금액</h1>
+        <p className="pr-vat-top">모든 금액 <b>부가세 포함</b></p>
       </header>
 
       <section className="pr-sec">
-        <h2>패키지권 <small>횟수 방식</small></h2>
+        <h2>패키지권 <small>횟수 방식 · <b className="pr-vat-tag">부가세 포함</b></small></h2>
         <div className="pr-cards">
           {PRICES.packages.map((p) => (
             <div key={p.title} className="pr-card">
@@ -44,7 +45,7 @@ export default function PricePage() {
       </section>
 
       <section className="pr-sec">
-        <h2>{w.title} <small>{w.sub}</small></h2>
+        <h2>{w.title} <small>{w.sub} · <b className="pr-vat-tag">부가세 포함</b></small></h2>
         <div className="pr-wallet">
           <div className="pr-wallet-top">
             <span>{w.pay} 결제</span>

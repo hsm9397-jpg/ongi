@@ -812,3 +812,7 @@ details.contra[open] .contra-sub u{display:none}
 .mb-pick-hint{font-size:12px;margin:0 0 6px}
 .hero-video{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none}
 .hero-video video{pointer-events:none}
+.pr-vat-top{margin:0;background:var(--terra-soft);color:var(--terra);font-size:15px;padding:6px 14px;border-radius:999px}
+.pr-vat-top b{font-weight:800}
+.pr-vat-tag{color:var(--terra);font-weight:800}
+.pr-vat{font-weight:700;color:var(--terra)}
