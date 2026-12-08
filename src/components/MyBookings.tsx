@@ -65,7 +65,7 @@ export default function MyBookings({ token, last4 }: { token: string; last4?: st
     setMsg(""); setErr("");
     if (changing === i) { setChanging(null); return; }
     if (!i.act.changeable || i.act.changedToday) {
-      setContact(i.act.kind === "member" ? "기존 회원 예약은 예약 2시간 전까지, 같은 날 한 번만 직접 변경할 수 있어요." : "예약 당일에는 직접 변경이 어려워요(전날 자정까지 가능).");
+      setContact(i.act.kind === "member" ? "기존 회원 예약은 2주 안의 일정만, 예약 2시간 전까지, 같은 날 한 번만 직접 변경할 수 있어요." : "예약 당일에는 직접 변경이 어려워요(전날 자정까지 가능).");
       return;
     }
     setChanging(i); setDays(null); setPickDay(null); setHour(null);

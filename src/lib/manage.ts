@@ -2,7 +2,7 @@
 import crypto from "node:crypto";
 import { BOOKING, BRANCHES, Branch, Trainer, calendarIdOf, getBranch } from "@/config/branches";
 import { CalEvent, getEvent, listEvents } from "./google";
-import { kstHourMinute, todayKst } from "./time";
+import { addDays, kstHourMinute, todayKst } from "./time";
 import { mask, nameToken } from "./members";
 
 const secret = () =>
@@ -52,6 +52,8 @@ export function canChange(start: Date, now = new Date()) {
 
 /** 기존 회원 시간 변경: 예약 2시간 전까지 */
 export function canMemberChange(start: Date, now = new Date()) {
+  // 예약이 열린 2주 안에 있는 일정만 회원이 직접 변경 (2026-12-08 대표)
+  if (kstHourMinute(start).date >= addDays(todayKst(now), BOOKING.memberDaysAhead)) return false;
   return start.getTime() - now.getTime() > BOOKING.memberChangeCutoffHours * 3_600_000;
 }
 
