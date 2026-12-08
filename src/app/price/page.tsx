@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LINKS, PRICES } from "@/config/site";
+import MainPriceNote from "@/components/MainPriceNote";
 
 export const metadata: Metadata = {
   title: "서비스 금액 | 온기",
@@ -37,6 +38,7 @@ export default function PricePage() {
               </ul>
             </div>
           ))}
+          <MainPriceNote />
         </div>
         <div className="pr-note">
           <b>온기의 회원권은</b>
