@@ -24,7 +24,7 @@ export const ALIMTALK_TEMPLATES = {
   /** 1일전 리마인드 (변수: 회원명, 예약시간) */
   remind: "KA01TP260812013652923zi15VSaFT4T",
   /** 체험 후 안내 (변수: 이름). 체험 일정 끝나는 시각에 발송 */
-  afterTrial: "KA01TP260921130621048h3HqArYcdxs",
+  afterTrial: "KA01TP261208034602067bHj3yn6sOvN", // 2026-12-08 새 템플릿 (이전 KA01TP260921130621048h3HqArYcdxs)
 } as const;
 
 /** 담당 선생님용 템플릿. 2026-11-10부터 회원과 같은 템플릿을 씀 (따로 바꾸고 싶으면 여기만 수정) */
