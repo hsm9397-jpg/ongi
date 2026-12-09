@@ -745,7 +745,7 @@ a.primary.pt-book { display: block; text-align: center; margin-top: 14px; text-d
 .j-video{margin-top:10px;max-width:340px}.j-video video{display:block;width:100%;height:auto;border-radius:12px;background:#000}
 .btn-ghost.btn-fill{background:#8c6849;color:#fff;border-color:#8c6849}
 .step h3 .h3-note{color:#9e0a0a;font-weight:600}
-.kind-desc.naver-once{color:#9e0a0a;font-weight:700}
+.kind-desc.naver-once{color:#9e0a0a;font-weight:800;font-size:17px;margin:4px 0 0;padding:10px 14px;background:#fbeceb;border:1.5px solid #e3b6b2;border-radius:12px;line-height:1.45}
 /* 2026-11-11 홈 정리 */
 .kind3:has(> button:nth-child(2):last-child){grid-template-columns:1fr 1fr}
 a.my-link{text-decoration:none;font-size:14.5px;font-weight:600}
