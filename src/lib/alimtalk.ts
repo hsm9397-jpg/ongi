@@ -6,13 +6,13 @@ import { phoneOf, type Branch, type Trainer } from "@/config/branches";
 import { fullPhoneOf } from "./members";
 import { kstHourMinute } from "./time";
 
-/** 지점별 체험 1일전 안내 (변수: 회원명, 예약시간). 일정이 있는 선생님 캘린더의 지점으로 고른다 (2026-11-09 대표) */
+/** 지점별 체험 1일전 안내 (변수: 회원명, 예약시간). 2026-12-09 새 템플릿으로 교체. 일정이 있는 선생님 캘린더의 지점으로 고른다 (2026-11-09 대표) */
 export const TRIAL_REMIND_TEMPLATES: Record<string, string> = {
-  main: "KA01TP261102085311480GQ2cz2LY28J", // 2층 온기PT&근막이완 (잠원동 1호점)
-  pt: "KA01TP261102085311480GQ2cz2LY28J",
-  sbp: "KA01TP261102085355069vnlti0moWj2", // 신반포스퀘어점
-  priv: "KA01TP261102074702198wQaZ4EHvgww", // 지하 1층 온기 근막이완 (잠원동 2호점)
-  sl: "KA01TP261102065637779YZX79oD7ASk", // 선릉점
+  main: "KA01TP261208032642043QsC3YqV4M1R", // 2층 온기PT&근막이완 (잠원동 1호점)
+  pt: "KA01TP261208032642043QsC3YqV4M1R",
+  sbp: "KA01TP2612080321516121OguloSYmB5", // 신반포스퀘어점
+  priv: "KA01TP261208032449652FRV4FEpdoXa", // 지하 1층 온기 근막이완 (잠원동 2호점)
+  sl: "KA01TP261208031833162V9nDPeXO7ww", // 선릉점
 };
 
 /** 솔라피에서 승인된 템플릿 ID (2026-11-09 대표 전달) */
@@ -22,7 +22,7 @@ export const ALIMTALK_TEMPLATES = {
   change: "KA01TP261110025841815DDu2xbo43c8",
   cancel: "KA01TP261110025749751gC338HqnmvU",
   /** 1일전 리마인드 (변수: 회원명, 예약시간) */
-  remind: "KA01TP260812013652923zi15VSaFT4T",
+  remind: "KA01TP261208035357196A3DlBFdD1MG", // 2026-12-09 새 템플릿 (이전 KA01TP260812013652923zi15VSaFT4T)
   /** 체험 후 안내 (변수: 이름). 체험 일정 끝나는 시각에 발송 */
   afterTrial: "KA01TP261208034602067bHj3yn6sOvN", // 2026-12-08 새 템플릿 (이전 KA01TP260921130621048h3HqArYcdxs)
 } as const;
