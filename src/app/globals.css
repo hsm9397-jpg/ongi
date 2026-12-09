@@ -868,3 +868,6 @@ details.contra[open] .contra-sub u{display:none}
 .ch-prev{background:none;border:1px solid rgba(58,42,32,.2);color:inherit;padding:12px 16px;font-size:15px}
 .ch-fwd{background:#3A2A20;color:#fff;border:0;padding:12px 22px;font-size:17px;font-weight:700;display:flex;flex-direction:column;align-items:flex-end;min-width:56%}
 .ch-fwd small{font-size:12px;font-weight:500;opacity:.75}
+.why-video{margin:0;display:flex;flex-direction:column;gap:6px}
+.why-video video{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;background:#000;display:block}
+.why-video figcaption{font-size:12.5px;color:var(--muted,#8a7768);text-align:center}
