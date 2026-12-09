@@ -1,178 +1,334 @@
-/** 홈 시안 (2026-12-09 대표 요청): 처음 오는 사람의 질문 순서로 줄인 버전. 기존 홈(/)은 그대로 두고 비교용. 검색 노출 안 함 */
-import type { Metadata } from "next";
+/** 홈 시안 v2 (2026-12-09 대표): 기존 홈 내용 그대로, 장(章)별 탭·다음 버튼으로 나눠 보기. 검색 노출 안 함 */
+export const metadata = { title: "온기 | 홈 시안", robots: { index: false, follow: false } };
 import { BOOKING, BRANCHES, publicBranches } from "@/config/branches";
 import TeamGrid from "@/components/TeamGrid";
 import FaqAnswer from "@/components/FaqAnswer";
-import { BRANCH_CARDS, FAQ, FOOTER, GUIDE, HERO, JOURNEY, LINKS, PRICES, STORY, TEAM, TEAM_PROMISE } from "@/config/site";
+import MethodVideo from "@/components/MethodVideo";
+import { BRANCH_CARDS, FAQ, FOOTER, GUIDE, HERO, JOURNEY, LINKS, METHOD, PRICING, SITE_URL, STORY, TEAM, TEAM_PROMISE } from "@/config/site";
 import BookingFlow from "@/components/BookingFlow";
+import BranchHead from "@/components/BranchHead";
+import { mapSrc } from "@/lib/map";
 import Reviews from "@/components/Reviews";
+import EventNotice from "@/components/EventNotice";
 import HeroVideo from "@/components/HeroVideo";
+import Chapters from "@/components/Chapters";
 
-export const metadata: Metadata = { title: "온기 | 홈 시안", robots: { index: false, follow: false } };
-
-const NAV = [
-  ["what", "온기란"],
-  ["worry", "궁금한 점"],
-  ["reviews", "후기"],
-  ["where", "지점·금액"],
-  ["faq", "FAQ"],
+const CH = [
+  { id: "intro", label: "온기 소개" },
+  { id: "flow", label: "진행 과정" },
+  { id: "voice", label: "고객 후기" },
+  { id: "place", label: "지점 · 팀" },
+  { id: "use", label: "이용 · 금액" },
+  { id: "go", label: "예약 · FAQ" },
 ];
 
-// 아래 질문 구간에서 따로 답하므로 FAQ 목록에서는 뺀다
-const MOVED = ["근막이완 컨디셔닝은 어떤 서비스인가요?", "근막이완은 많이 아픈가요?", "근막이완 후 멍이 드나요?"];
-
-function Logo({ width }: { width: number }) {
-  return <img src="/logo-solid.png" alt="온기 (편안할 온 · 몸 기)" width={880} height={669} style={{ width: Math.round(width * 1.1), height: "auto", borderRadius: 12, marginTop: 28 }} />;
+/** 장 끝: 이전 / 다음 장 버튼 */
+function Next({ i }: { i: number }) {
+  const prev = CH[i - 1];
+  const next = CH[i + 1];
+  return (
+    <div className="ch-next">
+      {prev ? <button type="button" className="ch-prev" data-ch-go={prev.id}>← {prev.label}</button> : <span />}
+      {next ? (
+        <button type="button" className="ch-fwd" data-ch-go={next.id}>
+          <small>다음 {i + 2}/{CH.length}</small>
+          {next.label} →
+        </button>
+      ) : (
+        <a className="ch-fwd" href="#top"><small>처음으로</small>맨 위로 ↑</a>
+      )}
+    </div>
+  );
 }
 
-export default function NewHome() {
+function Logo({ width }: { width: number }) {
+  return (
+    <picture>
+      {/* 다크모드 대비로 배경 칠한 로고 유지. 위 이벤트 배너 그림자에 겹치면 네모 경계가 보여 간격을 둠 (2026-11-10) */}
+      <img src="/logo-solid.png" alt="온기 (편안할 온 · 몸 기)" width={880} height={669} style={{ width: Math.round(width * 1.1), height: "auto", borderRadius: 12, marginTop: 28 }} />
+    </picture>
+  );
+}
+
+export default function Home() {
   const branches = publicBranches();
-  const byId = Object.fromEntries(BRANCHES.map((b) => [b.id, b]));
-  const first = PRICES.packages[0].items[0];
+  const branchById = Object.fromEntries(BRANCHES.map((b) => [b.id, b]));
+  // 검색엔진이 읽는 업체 정보 (이름·지점·주소·연락 채널)
+  const seo = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "온기",
+    alternateName: ["온기 근막이완", "온기 PT&근막이완", "ONGI", "Conditioning Studio 온기"],
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo-solid.png`,
+    sameAs: [LINKS.instagram, LINKS.naverPlace],
+    department: BRANCHES.filter((b) => b.open && !b.hidden && b.address).map((b) => ({
+      "@type": "HealthClub",
+      name: b.name.startsWith("온기") ? b.name : `온기 근막이완 ${b.name}`,
+      url: SITE_URL,
+      address: { "@type": "PostalAddress", streetAddress: b.address, addressCountry: "KR" },
+      ...(b.lat ? { geo: { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lng } } : {}),
+    })),
+  };
   return (
     <>
-      <div className="nh-flag">홈 시안 · 기존 홈은 <a href="/">여기</a></div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(seo).replace(/</g, "\\u003c") }} />
       <nav className="topnav" aria-label="바로가기">
-        <a href="#top" className="topnav-logo" aria-label="맨 위로"><Logo width={52} /></a>
+        <a href="#top" className="topnav-logo" aria-label="맨 위로">
+          <Logo width={52} />
+        </a>
         <div className="topnav-links">
           <a href="/member" className="nav-member">회원 페이지</a>
-          {NAV.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          {CH.map((c, k) => (
+            <a key={c.id} href={`#${c.id}`} data-ch-tab={c.id} className={k === 0 ? "ch-tab on" : "ch-tab"}>{c.label}</a>
+          ))}
         </div>
+        <Chapters chapters={CH} />
       </nav>
 
-      <main id="top" className="nh">
+      <main id="top">
+        {/* 첫 화면 */}
         <header className="hero">
           <HeroVideo />
-          <h1 id="hero-logo"><Logo width={200} /></h1>
+          <EventNotice img="/event/anniv-public-1231.webp" alt="온기 1주년 감사제. 지금까지 온기를 찾아주신 모든 분들께 감사의 마음을 전합니다. 대상 온기의 모든 회원, 기간 2026년 11월 1일부터 12월 31일까지" until="2026-12-31" banner={{ title: "온기 1주년 감사제", sub: "2026. 11. 1 ~ 12. 31", note: "자세한 내용은 회원들께만 안내됩니다." }} />
+          <h1 id="hero-logo"><Logo width={220} /></h1>
+          <svg className="eyebrow" viewBox="0 0 1000 64" role="img" aria-label={HERO.eyebrow}>
+            <text x="0" y="50" textLength="1000" lengthAdjust="spacing">{HERO.eyebrow.toUpperCase()}</text>
+          </svg>
           <p className="slogan">{HERO.slogan}</p>
-          <p className="nh-one">IASTM 도구 근막이완과 운동을 <b>50분 1:1</b>로 함께 하는 컨디셔닝 스튜디오</p>
+          <p className="lead">{HERO.lead}</p>
           <div className="hero-cta">
             <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>
             <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지</a>
           </div>
+          <p className="badge">100% 예약제 · 50분 1:1 · 개인 맞춤 컨디셔닝</p>
         </header>
 
-        {/* Q1 */}
-        <section id="what" className="sec nh-q">
-          <p className="nh-qn">Q1</p>
-          <h2>온기는 어떤 곳인가요?</h2>
-          <p className="nh-lead">한 번의 시간 안에 세 가지를 이어서 진행해요.</p>
-          <ol className="nh-3">
-            <li><b>평가</b><span>지금의 몸 상태와 움직임을 먼저 살펴봐요.</span></li>
-            <li><b>이완</b><span>스테인리스 도구(IASTM)로 굳은 곳을 풀어요.</span></li>
-            <li><b>강화</b><span>잘 쓰지 못하던 움직임을 운동으로 다시 살려요.</span></li>
-          </ol>
-          <details className="nh-more">
-            <summary>온기 이야기 더 보기</summary>
-            {STORY.paragraphs.map((p) => <p key={p}>{p}</p>)}
-            <p className="disclaimer">{STORY.disclaimer}</p>
-          </details>
+        <div className="ch-pane on" data-ch="intro">
+        {/* 온기 이야기 */}
+        <section id="about" className="sec">
+          <h2>{STORY.title}</h2>
+          {STORY.paragraphs.map((p) => <p key={p} className={p.startsWith("'") ? "story-quote" : undefined}>{p}</p>)}
+          <div className="stats3">
+            {STORY.stats.map((s) => (
+              <div key={s.big}><b>{s.big}</b><span>{s.small}</span></div>
+            ))}
+          </div>
+          <p className="closing">{STORY.closing}</p>
+          <p className="disclaimer">{STORY.disclaimer}</p>
         </section>
 
-        {/* Q2 */}
-        <section className="sec nh-q">
-          <p className="nh-qn">Q2</p>
-          <h2>마사지와 무엇이 다른가요?</h2>
+        {/* 근막이완 */}
+        <section id="method" className="sec">
+          <h2>{METHOD.title}</h2>
+          <div className="method">
+            <MethodVideo src="/video/ongi-method.mp4" poster="/video/ongi-method.jpg" />
+            <div className="method-body">
+              <p>{METHOD.intro}</p>
+              <ol className="steps">
+                {METHOD.steps.map((s, i) => (
+                  <li key={s.t}><b><em>{String(i + 1).padStart(2, "0")}</em> {s.t}</b><span>{s.d}</span></li>
+                ))}
+              </ol>
+              <p className="note">{METHOD.note}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 근막이완 왜 하나요 (2026-11-11 대표) */}
+        <section id="why" className="sec">
+          <h2>근막이완, 왜 하는 건가요?</h2>
+          <img className="j-steps4" src="/journey/why4.webp" width={1086} height={1448} alt="근막이완과 움직임을 위한 4단계. 1. 근막은 몸을 잇는 연결망: 근육과 여러 조직을 감싸고 연결하며 힘을 전달하는 역할을 합니다. 2. 오래 같은 자세로 일하면 움직임이 줄고 뻣뻣함과 불편함이 쌓일 수 있어요. 3. 이완으로 움직임을 준비해요: 몸 상태에 맞춘 도구 자극으로 편안한 움직임을 돕습니다. 4. 근막이완 후 스트레칭과 운동을 해요: 필요한 움직임과 근력을 기르고 일상에서도 자주 움직여요." loading="lazy" />
+        </section>
+
+        <Next i={0} />
+        </div>
+
+        <div className="ch-pane" data-ch="flow">
+        {/* 첫 방문부터 이후까지 */}
+        <section id="process" className="sec journey">
+          <h2>{JOURNEY.title}</h2>
+          <img className="j-steps4" src="/journey/steps4.webp" width={1076} height={1461} alt="온기 근육 케어 4단계. 1. 몸 상태를 평가합니다. 2. 부드럽게 이완합니다. 3. 약화된 근육을 강화합니다. 4. 현재 상태 피드백 및 사후 관리를 진행합니다." loading="lazy" />
+          <p className="j-lead">{JOURNEY.lead}</p>
           <div className="j-why">
             {JOURNEY.why.lines.map((l) => <p key={l}>{l}</p>)}
             <p className="j-why-a">{JOURNEY.why.answer}</p>
           </div>
-          <p className="nh-lead">풀고 끝나는 게 아니라, 이완 → 활성화 → 강화를 한 흐름으로 이어요.</p>
-          <img className="j-steps4" src="/journey/steps4.webp" width={1076} height={1461} alt="온기 근육 케어 4단계. 1. 몸 상태를 평가합니다. 2. 부드럽게 이완합니다. 3. 약화된 근육을 강화합니다. 4. 현재 상태 피드백 및 사후 관리를 진행합니다." loading="lazy" />
-          <details className="nh-more">
-            <summary>50분 진행 과정 자세히 보기</summary>
-            <ol className="j-steps">
-              {JOURNEY.steps.map((s) => (
-                <li key={s.t}><span className="j-n">{s.n}</span><div>{s.tag && <small className="j-tag">{s.tag}</small>}<b>{s.t}</b><p>{s.d}</p></div></li>
-              ))}
-            </ol>
-          </details>
+          <ol className="j-steps">
+            {JOURNEY.steps.map((s) => (
+              <li key={s.t} className={/^\d/.test(s.n) ? undefined : "j-edge"}>
+                <span className="j-n">{s.n}</span>
+                <div>
+                  {s.tag && <small className="j-tag">{s.tag}</small>}
+                  <b>{s.t}</b>
+                  <p>{s.d}</p>
+                  {"img" in s && s.img && (
+                    <div className={`j-imgs n${s.img.length}`}>
+                      {s.img.map((src) => <img key={src} src={src} alt="" loading="lazy" />)}
+                    </div>
+                  )}
+                  {"igNote" in s && s.igNote && (
+                    <div className="j-video">
+                      <video src="/journey/recheck.mp4" poster="/journey/recheck-poster.webp" controls playsInline preload="none" width={720} height={1280} />
+                      <p className="j-ig">▶ 평가부터 재확인까지 전체 과정 영상 (보통 룸 안에서 운동이 이뤄집니다.)</p>
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <h3 className="j-sub">이런 분께 추천해요</h3>
+          <ul className="j-rec">
+            {JOURNEY.recommend.map((r) => <li key={r}>{r}</li>)}
+          </ul>
         </section>
 
-        {/* Q3 */}
-        <section id="worry" className="sec nh-q">
-          <p className="nh-qn">Q3</p>
-          <h2>아프진 않나요? 자국이 남나요?</h2>
-          <div className="nh-2">
-            <div><b>강도는 조절해요</b><span>굳은 부위는 뻐근할 수 있지만, 진행하며 강도를 조절해요. 도구 때문에 아파 보여도 대부분 크게 아프지 않다고 하세요.</span></div>
-            <div><b>붉은 자국은 3~4일 안에 옅어져요</b><span>굳은 부위는 붉게 올라올 수 있어요. 체질에 따라 멍이 들 수도 있고, 관리 후 주의사항은 메시지로 보내드려요.</span></div>
-          </div>
-        </section>
+        <Next i={1} />
+        </div>
 
-        {/* 후기 */}
+        <div className="ch-pane" data-ch="voice">
+        {/* 고객 후기 */}
         <section id="reviews" className="sec reviews">
-          <h2>받아보신 분들의 이야기</h2>
+          <h2>고객 후기</h2>
+          <p className="rv-lead">네이버·당근에 고객님들이 남겨주신 후기 중 일부를 그대로 옮겼어요.</p>
           <Reviews />
+          <p className="rv-hint">옆으로 넘겨서 더 보기 →</p>
           <a className="btn-ghost rv-more" href={LINKS.naverReview} target="_blank" rel="noopener noreferrer">네이버 리뷰 더 보기</a>
         </section>
 
-        {/* Q4 */}
-        <section id="where" className="sec nh-q">
-          <p className="nh-qn">Q4</p>
-          <h2>어디서, 얼마인가요?</h2>
-          <div className="nh-price">
-            <span>근막이완 첫 방문 · 50분 1:1</span>
-            <b>{first.price}</b>
-            <small>30% 할인 · 부가세 포함 · 운동복·주차 무료</small>
-            <a href="/price">전체 금액 보기 ›</a>
-          </div>
-          <ul className="nh-branches">
+        <Next i={2} />
+        </div>
+
+        <div className="ch-pane" data-ch="place">
+        {/* 지점 */}
+        <section id="branches" className="sec">
+          <h2>지점 안내 <small className="h2-note">온기의 모든 지점은 직영으로 운영됩니다.</small></h2>
+          <div className="bcards">
             {BRANCH_CARDS.map((c) => {
-              const b = byId[c.id];
+              const b = branchById[c.id];
               return (
-                <li key={c.id}>
-                  <b>{c.title}</b>
-                  <span>{c.tags.join(" · ")}</span>
-                  {b?.address && <a href={`https://map.naver.com/p/search/${encodeURIComponent(b.mapQuery || b.address)}`} target="_blank" rel="noopener noreferrer">위치 보기</a>}
-                </li>
+                <article key={c.id} className="bcard">
+                  <div className="bphoto">
+                    <img src={c.photo} alt={c.title} loading="lazy" />
+                    {c.badge && <span className="bbadge"><i aria-hidden>✦</i>{c.badge}</span>}
+                  </div>
+                  {c.more && c.more.length > 0 && (
+                    <details className="bmore">
+                      <summary>사진 더 보기 <small>{c.more.length}장</small></summary>
+                      <div className="bmore-grid">
+                        {c.more.map((src, i) => (
+                          <a key={src} href={src} target="_blank" rel="noopener noreferrer" className={src.includes("-w.") ? "wide" : undefined}>
+                            <img src={src} alt={`${c.title} 사진 ${i + 2}`} loading="lazy" />
+                          </a>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                  <div className="bcard-body">
+                    <BranchHead title={c.title} address={b?.address} src={b?.address ? mapSrc(b.lat, b.lng, b.mapQuery || b.address) : undefined} />
+                    <div className="tags">{c.tags.map((t) => <span key={t}>{t}</span>)}</div>
+                    <ul>{c.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                    {b?.address && (
+                      <a className="addr-link" href={`https://map.naver.com/p/search/${encodeURIComponent(b.mapQuery || b.address)}`} target="_blank" rel="noopener noreferrer">
+                        {b.address}
+                      </a>
+                    )}
+                    {b?.bookable === false ? <p className="bnotice">현재 예약 불가</p> : b?.trialClosed ? <p className="bnotice">첫 방문 예약 불가 · 기존 회원 예약 가능</p> : null}
+                  </div>
+                </article>
               );
             })}
-          </ul>
-          <p className="nh-small">온기의 모든 지점은 직영으로 운영됩니다. {GUIDE.map((g) => `${g.q} → ${g.a}`).join(" / ")}</p>
+          </div>
+          <div className="guide">
+            <h3>어느 지점으로 갈까요?</h3>
+            <ul>
+              {GUIDE.map((g) => <li key={g.q}><span>{g.q}</span><b>{g.a}</b></li>)}
+            </ul>
+          </div>
         </section>
 
-        {/* Q5 예약 */}
-        <section id="book" className="sec nh-q">
-          <p className="nh-qn">Q5</p>
-          <h2>어떻게 예약하나요?</h2>
-          <ol className="nh-flow">
-            <li><b>1</b>첫 방문은 네이버 예약</li>
-            <li><b>2</b>방문해서 평가 + 50분 컨디셔닝</li>
-            <li><b>3</b>이후 예약·변경은 온기 회원 페이지</li>
-          </ol>
-          <BookingFlow branches={branches} trialPrice={BOOKING.trialPriceText} sessionMinutes={BOOKING.sessionMinutes} comingSoon={BRANCHES.filter((b) => !b.open).map((b) => b.short)} />
-        </section>
-
-        {/* 팀 (접기) */}
+        {/* 팀 */}
         <section id="team" className="sec">
-          <details className="nh-more nh-team">
-            <summary>온기 컨디셔닝 팀 보기</summary>
-            <TeamGrid team={TEAM} />
-            <div className="promise"><p>{TEAM_PROMISE.lead}</p><ul>{TEAM_PROMISE.items.map((i) => <li key={i}>{i}</li>)}</ul></div>
-          </details>
+          <h2>온기 컨디셔닝 팀</h2>
+          <TeamGrid team={TEAM} />
+          <div className="promise">
+            <p>{TEAM_PROMISE.lead}</p>
+            <ul>{TEAM_PROMISE.items.map((i) => <li key={i}>{i}</li>)}</ul>
+          </div>
         </section>
 
+        <Next i={3} />
+        </div>
+
+        <div className="ch-pane" data-ch="use">
+        {/* 이용 안내 */}
+        <section id="info" className="sec">
+          <h2>이용 안내 · 금액</h2>
+          <div className="pricing">
+            <div className="pricing-pair">
+            {PRICING.map((p) => (
+              <div key={p.title} className="price">
+                <h3>{p.title}</h3>
+                <dl>{p.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                {p.note && <p className="small">{p.note}</p>}
+              </div>
+            ))}
+            </div>
+            {/* 서비스 금액: 버튼을 누르면 금액 페이지(/price)로 (2026-11-11 이용 안내와 합침) */}
+            <div className="price" id="price">
+              <h3>근막이완 · PT 회원권</h3>
+              <dl>
+                <div><dt>패키지권</dt><dd>횟수 방식</dd></div>
+                <div><dt>금액권</dt><dd>차감 방식</dd></div>
+              </dl>
+              <a className="btn-ghost btn-fill" href="/price">서비스 금액 보기</a>
+            </div>
+          </div>
+        </section>
+
+        <Next i={4} />
+        </div>
+
+        <div className="ch-pane" data-ch="go">
+        {/* 예약 */}
+        <section id="book" className="sec">
+          <h2>예약하기</h2>
+          <BookingFlow
+            branches={branches}
+            trialPrice={BOOKING.trialPriceText}
+            sessionMinutes={BOOKING.sessionMinutes}
+            comingSoon={BRANCHES.filter((b) => !b.open).map((b) => b.short)}
+          />
+        </section>
+
+        {/* FAQ */}
         <section id="faq" className="sec">
           <h2>자주 묻는 질문</h2>
           <div className="faq">
-            {FAQ.filter((f) => !MOVED.includes(f.q)).map((f) => (
-              <details key={f.q}><summary>{f.q}</summary><FaqAnswer a={f.a} /></details>
+            {FAQ.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}</summary>
+                <FaqAnswer a={f.a} />
+              </details>
             ))}
           </div>
           <div className="contact">
             <a href={LINKS.kakao} target="_blank" rel="noopener noreferrer">카카오톡 문의</a>
             <a className="c-naver" href={LINKS.naverTalk} target="_blank" rel="noopener noreferrer">네이버 톡톡 문의</a>
             <a className="c-insta" href={LINKS.instagram} target="_blank" rel="noopener noreferrer">인스타그램</a>
+            <a className="c-naver" href={LINKS.naverPlace} target="_blank" rel="noopener noreferrer">네이버 플레이스</a>
           </div>
         </section>
+          <Next i={5} />
+        </div>
       </main>
 
       <footer className="site-foot">
         <b>{FOOTER.name}</b>
         <span>{FOOTER.ceo}</span>
         {FOOTER.bizLines.map((l) => <span key={l}>{l}</span>)}
-        <span>{PRICES.packageNote[0]}</span>
         <a href="/privacy">개인정보처리방침</a>
+        <a href="/staff" className="foot-staff" rel="nofollow">Staff</a>
       </footer>
 
       <div className="dock">
