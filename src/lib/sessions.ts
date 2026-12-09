@@ -4,6 +4,7 @@
 // - 회원권을 다 쓰면 회차를 1부터 다시 적는다. 그래서 마지막 '1' 이후의 최대 회차가 현재 회원권의 사용 횟수.
 // - 마지막 '1' 날짜 이전(같은 날 포함) 마지막 등록 = 지금 쓰는 회원권, 그 뒤 등록분은 아직 시작 전이라 통째로 남는다.
 import { normName, notion, plainText, schemaOf } from "./notion";
+import { linkedGroup } from "./members";
 
 type Prop = { type: string; [k: string]: unknown };
 type Row = { id: string; properties: Record<string, Prop> };
@@ -141,7 +142,13 @@ export async function remainingOf(name: string, pageId: string): Promise<{ remai
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.v;
   try {
-    const [regs, vs] = await Promise.all([registrations(name), visits(pageId)]);
+    // 회차 공유 회원(각자 노션 페이지)이면 등록·방문 기록을 합쳐서 계산 (2026-12-09)
+    const group = await linkedGroup(name, pageId).catch(() => [{ name, id: pageId }]);
+    const pages = [...new Set(group.map((g) => g.id))];
+    const names = [...new Set(group.map((g) => g.name))];
+    const [regLists, visitLists] = await Promise.all([Promise.all(names.map(registrations)), Promise.all(pages.map(visits))]);
+    const regs = regLists.flat().sort((a, b) => a.date.localeCompare(b.date));
+    const vs = visitLists.flat();
     const v = computeRemaining(regs, vs);
     cache.set(key, { at: Date.now(), v });
     return v;

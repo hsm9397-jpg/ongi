@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readMemberToken, validMembers } from "@/lib/members";
+import { linkedGroup, readMemberToken, validMembers } from "@/lib/members";
 import { historyOf, remainingOf, walletOf } from "@/lib/sessions";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,9 @@ export async function POST(req: Request) {
     if (m.group === "금액권") {
       return NextResponse.json({ kind: "wallet", wallets: await walletOf(m.id) });
     }
-    const [history, left] = await Promise.all([historyOf(m.name), remainingOf(m.name, m.id)]);
+    const names = [...new Set((await linkedGroup(m.name, m.id).catch(() => [m])).map((g) => g.name))];
+    const [histLists, left] = await Promise.all([Promise.all(names.map(historyOf)), remainingOf(m.name, m.id)]);
+    const history = histLists.flat().sort((a, b) => a.date.localeCompare(b.date));
     return NextResponse.json({ kind: "sessions", trainer: m.group, history, remaining: left?.remaining ?? null, total: left?.total ?? null });
   } catch (e) {
     console.error("members/info", e);

@@ -7,7 +7,7 @@ import { findMember, normName, notion, plainText, schemaOf } from "./notion";
 type Prop = { type: string; [k: string]: unknown };
 type Page = { id: string; url: string; public_url?: string | null; properties: Record<string, Prop> };
 
-export type ValidMember = { id: string; name: string; group: string; url: string; sharers?: Sharer[]; sharerOf?: string; trainer?: string; plain?: boolean };
+export type ValidMember = { id: string; name: string; group: string; url: string; sharers?: Sharer[]; sharerOf?: string; trainer?: string; plain?: boolean; linked?: string[] };
 export type Sharer = { name: string; last4: string; trainer?: string };
 
 /** 금액권 '공유자' 칸: "김은수3509, 현재상1209"처럼 이름+뒷번호 4자리.
@@ -90,9 +90,12 @@ export async function validMembers(): Promise<ValidMember[] | null> {
           const trainerNames = [...new Set(BRANCHES.flatMap((b) => b.trainers.map((t) => t.name)))];
           const tm = !sel ? memoText.match(/담당\s*(?:선생님)?\s*[:：]?\s*([가-힣]{2,4})/) : null;
           const trainer = tm && trainerNames.includes(tm[1]) ? tm[1] : undefined;
+          // 회차 공유(각자 노션 페이지): '메모' 칸에 "회차공유: 홍길동"처럼 적으면 두 회원의 등록·방문 기록을 합쳐 잔여 회차를 셈 (2026-12-09)
+          const lm = memoText.match(/회차\s*공유\s*[:：]?\s*([가-힣][가-힣,\/\s]*)/);
+          const linked = lm ? lm[1].split(/[,\/\s]+/).map((x) => normName(x)).filter((x) => /^[가-힣]{2,4}$/.test(x)) : [];
           // 한 줄에 "김선우/송경아"처럼 여러 명을 적은 회원권(가족 등)은 각자 이름으로 로그인·예약되게 나눔 (2026-11-23)
           for (const one of names) {
-            list.push({ id, name: one, group: group || "미지정", url: p.public_url || `${PUBLIC_SITE()}/${id}`, ...(sharers.length ? { sharers } : {}), ...(trainer ? { trainer } : {}), ...(plain ? { plain } : {}) });
+            list.push({ id, name: one, group: group || "미지정", url: p.public_url || `${PUBLIC_SITE()}/${id}`, ...(sharers.length ? { sharers } : {}), ...(trainer ? { trainer } : {}), ...(plain ? { plain } : {}), ...(linked.length ? { linked } : {}) });
           }
         }
         cursor = r.has_more ? r.next_cursor ?? undefined : undefined;
@@ -310,4 +313,20 @@ export async function phonesFor(name: string, last4?: string): Promise<string[]>
     if (sharer) list = (await phoneBook()).filter((e) => e.name === sharer.name && e.phone.endsWith(last4));
   }
   return [...new Set(list.map((e) => e.phone))];
+}
+
+/** 회차를 함께 쓰는 회원들 (본인 포함). 어느 한쪽 메모에만 "회차공유: 이름"이 있어도 양쪽이 묶임 */
+export async function linkedGroup(name: string, id: string): Promise<{ name: string; id: string }[]> {
+  const n = normName(name);
+  const list = ((await validMembers()) ?? []).filter((m) => m.group !== "금액권");
+  const me = list.find((m) => m.id === id && m.name === n);
+  const names = new Set<string>([n, ...(me?.linked ?? [])]);
+  for (const m of list) if (m.linked?.includes(n)) names.add(m.name);
+  const out = [{ name: n, id }];
+  for (const other of names) {
+    if (other === n) continue;
+    const hit = list.find((m) => m.name === other);
+    if (hit && !out.some((x) => x.id === hit.id && x.name === hit.name)) out.push({ name: hit.name, id: hit.id });
+  }
+  return out;
 }
