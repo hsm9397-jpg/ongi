@@ -174,8 +174,8 @@ export default function Home() {
                   )}
                   {"igNote" in s && s.igNote && (
                     <div className="j-video">
-                      <video src="/journey/recheck.mp4" poster="/journey/recheck-poster.webp" controls playsInline preload="none" width={720} height={1280} />
-                      <p className="j-ig">▶ 평가부터 재확인까지 전체 과정 영상 (보통 룸 안에서 운동이 이뤄집니다.)</p>
+                      <video className="wide" src="/journey/recheck-tv.mp4" poster="/journey/recheck-tv-poster.webp" controls playsInline preload="none" width={1280} height={720} />
+                      <p className="j-ig">▶ 방송에 소개된 평가부터 재확인까지의 과정</p>
                     </div>
                   )}
                 </div>

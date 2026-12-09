@@ -874,3 +874,7 @@ details.contra[open] .contra-sub u{display:none}
 .faq-video{margin:4px 0 10px;display:flex;flex-direction:column;gap:6px}
 .faq-video video{width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;background:#000;display:block}
 .faq-video figcaption{font-size:12px;color:var(--muted,#8a7768);text-align:center}
+/* 05 재확인: 방송 전후 사진·가로 영상은 넓게 (2026-12-09) */
+.j-imgs.n1 img[src*="recheck-ba"]{max-width:100%;aspect-ratio:16/9}
+.j-video:has(video.wide){max-width:100%}
+.j-video video.wide{aspect-ratio:16/9}
