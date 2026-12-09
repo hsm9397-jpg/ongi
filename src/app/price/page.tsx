@@ -65,7 +65,7 @@ export default function PricePage() {
       <p className="pr-vat">{PRICES.vat}</p>
 
       <div className="pr-cta">
-        <a className="btn-primary" href="/#trial">체험 예약하기</a>
+        <a className="btn-primary" href="/#trial">첫 방문 예약하기 (30% 혜택)</a>
         <a className="btn-ghost" href={LINKS.kakao} target="_blank" rel="noopener noreferrer">카카오톡 문의</a>
       </div>
     </main>

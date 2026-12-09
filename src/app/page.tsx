@@ -76,7 +76,7 @@ export default function Home() {
           <p className="slogan">{HERO.slogan}</p>
           <p className="lead">{HERO.lead}</p>
           <div className="hero-cta">
-            <a className="btn-primary" href="#trial">신규(체험) 예약하기</a>
+            <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>
             <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지</a>
           </div>
           <p className="badge">100% 예약제 · 50분 1:1 · 개인 맞춤 컨디셔닝</p>
@@ -198,7 +198,7 @@ export default function Home() {
                         {b.address}
                       </a>
                     )}
-                    {b?.bookable === false ? <p className="bnotice">현재 예약 불가</p> : b?.trialClosed ? <p className="bnotice">신규 체험 예약 불가 · 기존 회원 예약 가능</p> : null}
+                    {b?.bookable === false ? <p className="bnotice">현재 예약 불가</p> : b?.trialClosed ? <p className="bnotice">첫 방문 예약 불가 · 기존 회원 예약 가능</p> : null}
                   </div>
                 </article>
               );
@@ -287,7 +287,7 @@ export default function Home() {
       </footer>
 
       <div className="dock">
-        <a className="dock-book" href="#trial">신규(체험) 예약하기</a>
+        <a className="dock-book" href="#trial">신규(30%혜택) 예약하기</a>
         <a className="dock-kakao" href={LINKS.kakao} target="_blank" rel="noopener noreferrer">카카오톡 문의</a>
       </div>
     </>

@@ -176,7 +176,7 @@ function ManageBookings() {
             <li key={b.token} className="mybook">
               <div className="mybook-main">
                 <b>{fmtDay(b.date)} {b.hour}:{String(b.minute).padStart(2, "0")}</b>
-                <span>{b.branchName} · {b.trainerName} 선생님 · {b.kind === "trial" ? "체험" : b.kind === "pt" ? "PT 상담·평가" : "회원"}</span>
+                <span>{b.branchName} · {b.trainerName} 선생님 · {b.kind === "trial" ? "첫 방문" : b.kind === "pt" ? "PT 상담·평가" : "회원"}</span>
               </div>
               {b.changeable || b.cancelable ? (
                 confirmCancel === b.token ? (
@@ -648,7 +648,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
       {!memberOnly && (
       <div className="kind kind3" role="tablist" aria-label="예약 종류">
         <button role="tab" aria-pressed={!manage && kind === "trial"} aria-selected={!manage && kind === "trial"} onClick={() => switchKind("trial")}>
-          <b>근막이완<br />체험 신청</b>
+          <b>근막이완<br />처음 예약</b>
         </button>
         {ptBranch && (
           <button role="tab" aria-pressed={!manage && kind === "pt"} aria-selected={!manage && kind === "pt"} onClick={() => switchKind("pt")}>
@@ -889,7 +889,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
           </div>
           {kind === "trial" ? (
             <div className="note">
-              체험가 <b>{trialPrice}</b>은 방문 당일 결제해요. 관리 후 붉은 자국이 생길 수 있고 보통 3~4일 이내 옅어져요.
+              첫 방문 금액 <b>{trialPrice}</b>은 방문 당일 결제해요. 관리 후 붉은 자국이 생길 수 있고 보통 3~4일 이내 옅어져요.
             </div>
           ) : (
             <div className="note">PT 상담·평가는 무료예요. 운동복은 준비되어 있어요.</div>
@@ -933,7 +933,7 @@ function DoneView({ done, memberOnly, onReset }: { done: Done; memberOnly: boole
       <h2>예약이 확정됐어요</h2>
       <dl className="summary">
         <dt>구분</dt>
-        <dd>{done.kind === "trial" ? "첫 방문 체험" : done.kind === "pt" ? "PT 상담·평가 (무료)" : "기존 회원 예약"}</dd>
+        <dd>{done.kind === "trial" ? "첫 방문 (30% 혜택)" : done.kind === "pt" ? "PT 상담·평가 (무료)" : "기존 회원 예약"}</dd>
         <dt>지점</dt>
         <dd>{done.branchName}</dd>
         <dt>일시</dt>

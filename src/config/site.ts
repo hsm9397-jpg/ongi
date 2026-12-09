@@ -95,7 +95,7 @@ export const PRICES = {
     {
       title: "근막이완 컨디셔닝",
       items: [
-        { name: "체험", price: "7.7만원", note: "첫 방문 1회" },
+        { name: "첫 방문 1회", price: "7.7만원", note: "30% 할인 적용" },
         { name: "1회", price: "11만원" },
         { name: "5회", price: "49.5만원", note: "회당 9.9만원" },
         { name: "10회", price: "88만원", note: "회당 8.8만원" },
@@ -104,7 +104,7 @@ export const PRICES = {
     {
       title: "퍼스널 트레이닝 (PT)",
       items: [
-        { name: "체험", price: "무료", note: "PT 상담·평가" },
+        { name: "첫 방문", price: "무료", note: "PT 상담·평가" },
         { name: "1회", price: "8.8만원" },
         { name: "10회", price: "77만원", note: "회당 7.7만원" },
         { name: "20회", price: "132만원", note: "회당 6.6만원" },
@@ -190,7 +190,7 @@ export const TEAM_PROMISE = {
 };
 
 export const PRICING = [
-  { title: "근막이완 컨디셔닝 체험", rows: [["비용", "7.7만원 (부가세 포함)"], ["시간", "50분 1:1"], ["복장", "제공"], ["주차", "무료"]], cta: { label: "체험 예약 (네이버)", href: "#trial" }, note: "*정규 세션과 동일하게 진행" },
+  { title: "근막이완 컨디셔닝 첫 방문", rows: [["비용", "7.7만원 (30% 할인 · 부가세 포함)"], ["시간", "50분 1:1"], ["복장", "제공"], ["주차", "무료"]], cta: { label: "첫 방문 예약 (네이버)", href: "#trial" }, note: "*정규 세션과 동일하게 진행" },
   { title: "PT 상담 및 평가", rows: [["비용", "무료"], ["시간", "50분"], ["복장", "제공"], ["주차", "무료"]], cta: { label: "PT 상담 예약", href: "#pt" }, note: "운동 목적이나 몸 상태에 따라 필요한 체성분, 근력, 가동성, 기능 테스트를 진행하고 운동의 방향을 설정하는 시간입니다." },
 ];
 

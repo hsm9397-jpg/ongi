@@ -84,7 +84,7 @@ export async function POST(req: Request) {
     const summary = kind === "trial" ? `${name}${phone.slice(-4)} 체험` : kind === "pt" ? `${name}${phone.slice(-4)} PT상담` : `${sharer || memberName}${look.suffix}`; // 공유자가 예약하면 당사자 이름으로 (2026-11-18 대표)
     const memo = cleanMemo(body.memo);
     const description = [
-      `[홈페이지 예약] ${kind === "trial" ? "첫 방문 체험" : kind === "pt" ? "PT 상담·평가(무료)" : "회원 예약"}`,
+      `[홈페이지 예약] ${kind === "trial" ? "첫 방문 (30% 혜택)" : kind === "pt" ? "PT 상담·평가(무료)" : "회원 예약"}`,
       `지점: ${branch.name}`,
       kind !== "member" ? `연락처: ${fmtPhone(phone)}` : `연락처 뒷자리: ${phone}`,
       sharer ? `예약한 사람: ${sharer} (공유자)` : "",

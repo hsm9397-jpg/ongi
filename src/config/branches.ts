@@ -257,7 +257,7 @@ export const BOOKING = {
   memberChangeCutoffHours: 2,
   memberChangeLeadHours: 2,
   /** 체험 안내 문구 */
-  trialPriceText: "7.7만원 (부가세 포함)",
+  trialPriceText: "7.7만원 (30% 할인 · 부가세 포함)",
   /** 이 단어가 들어간 종일 일정은 그날 전체를 막습니다 */
   dayOffKeywords: ["휴무", "휴가", "OFF", "off", "오프"],
 };
