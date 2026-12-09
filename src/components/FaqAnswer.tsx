@@ -13,7 +13,17 @@ export default function FaqAnswer({ a }: { a: string | string[] }) {
     list = [];
   };
   for (const l of lines) {
-    if (l.startsWith("- ")) list.push(l.slice(2));
+    if (l.startsWith("video:")) {
+      // "video:영상|포스터|설명" → 답변 안 영상 (2026-12-09)
+      flush();
+      const [src, poster, cap] = l.slice(6).split("|");
+      out.push(
+        <figure key={`v${out.length}`} className="faq-video">
+          <video src={src} poster={poster} controls playsInline preload="none" width={1280} height={720} />
+          {cap && <figcaption>{cap}</figcaption>}
+        </figure>
+      );
+    } else if (l.startsWith("- ")) list.push(l.slice(2));
     else {
       flush();
       out.push(<p key={`p${out.length}`}><Line t={l} /></p>);
