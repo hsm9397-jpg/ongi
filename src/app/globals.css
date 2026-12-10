@@ -878,3 +878,10 @@ details.contra[open] .contra-sub u{display:none}
 .j-imgs.n1 img[src*="recheck-ba"]{max-width:100%;aspect-ratio:16/9}
 .j-video:has(video.wide){max-width:100%}
 .j-video video.wide{aspect-ratio:16/9}
+/* 직원 화면 회차 점검 (2026-12-10) */
+.sc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sc-list li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:var(--surface,#fff);border:1px solid rgba(0,0,0,.08)}
+.sc-nums{font-size:13px;color:var(--muted,#8a7768);word-break:break-all}
+.sc-why{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.sc-why em{font-style:normal;font-weight:700;padding:1px 8px;border-radius:999px}
+.sc-miss{background:#fbeceb;color:#9e0a0a}.sc-dup{background:#fff4d6;color:#8a5a00}

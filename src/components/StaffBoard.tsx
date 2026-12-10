@@ -26,7 +26,7 @@ export default function StaffBoard() {
   const [authed, setAuthed] = useState(false);
   const [date, setDate] = useState(kstToday());
   const [filter, setFilter] = useState("all");
-  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board">("main");
+  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions">("main");
   const [data, setData] = useState<B[] | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,15 +83,18 @@ export default function StaffBoard() {
 
   return (
     <>
-      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : "지점 스케줄"}</h1></div>
+      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : "지점 스케줄"}</h1></div>
       <nav className="staff-tabs" aria-label="직원 화면 메뉴">
         <button aria-pressed={tab === "main"} onClick={() => setTab("main")}>예약 현황 · 알림톡</button>
         <button aria-pressed={tab === "insight"} onClick={() => setTab("insight")}>인사이트</button>
         <button aria-pressed={tab === "board"} onClick={() => setTab("board")}>게시판</button>
         <button aria-pressed={tab === "voc"} onClick={() => setTab("voc")}>고객의 소리</button>
+        <button aria-pressed={tab === "sessions"} onClick={() => setTab("sessions")}>회차 점검</button>
       </nav>
       {tab === "board" ? (
         <StaffPosts staffKey={key} />
+      ) : tab === "sessions" ? (
+        <SessionCheck staffKey={key} />
       ) : tab === "voc" ? (
         <VocBoard staffKey={key} />
       ) : tab === "insight" ? (
@@ -542,6 +545,55 @@ function VocBoard({ staffKey }: { staffKey: string }) {
           </ul>
         </>
       )}
+    </>
+  );
+}
+
+// ---- 회차 점검 (2026-12-10 대표): 회차 번호가 건너뛰었거나 겹친 회원 ----
+type CheckItem = { names: string[]; trainer: string; nums: number[]; missing: number[]; dup: number[]; since: string; last: string };
+type CheckRes = { at: number; checked: number; failed: string[]; items: CheckItem[] };
+function SessionCheck({ staffKey }: { staffKey: string }) {
+  const [res, setRes] = useState<CheckRes | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback((fresh = false) => {
+    setBusy(true); setErr("");
+    fetch(`/api/staff/sessions${fresh ? "?fresh=1" : ""}`, { headers: { "x-staff-key": staffKey } })
+      .then((r) => r.json())
+      .then((j) => (j.error ? setErr(j.error) : setRes(j)))
+      .catch(() => setErr("회차 기록을 불러오지 못했어요."))
+      .finally(() => setBusy(false));
+  }, [staffKey]);
+  const short = (d: string) => d.slice(2).replace(/-/g, ".");
+  const trainers = res ? [...new Set(res.items.map((x) => x.trainer))] : [];
+  return (
+    <>
+      <p className="vnote">회원 페이지 방문 기록에서 지금 회원권(마지막 1회차 이후)의 회차 번호가 <b>건너뛰었거나 겹친</b> 회원만 보여요. 잔여 회차는 가장 큰 번호로 계산되니, 여기 나온 회원은 노션에서 번호를 바로잡아 주세요.</p>
+      <div className="toolbar">
+        <button className="btn-ghost" disabled={busy} onClick={() => load(!!res)}>{busy ? "확인 중… (1~3분)" : res ? "다시 점검" : "점검 시작"}</button>
+        {res && <small className="vnote">{new Date(res.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} 기준 · 회원 {res.checked}명 확인</small>}
+      </div>
+      {err && <div className="err">{err}</div>}
+      {res && !res.items.length && <p className="vnote">번호가 어긋난 회원이 없어요. 👍</p>}
+      {trainers.map((t) => (
+        <div key={t} className="branch visits">
+          <h3>{t} <small>{res!.items.filter((x) => x.trainer === t).length}명</small></h3>
+          <ul className="sc-list">
+            {res!.items.filter((x) => x.trainer === t).map((x) => (
+              <li key={x.names.join("/") + x.since}>
+                <b>{x.names.join(" · ")}</b>
+                <span className="sc-nums">{x.nums.join(", ")}</span>
+                <span className="sc-why">
+                  {x.missing.length > 0 && <em className="sc-miss">{x.missing.join(", ")}회 빠짐</em>}
+                  {x.dup.length > 0 && <em className="sc-dup">{x.dup.join(", ")}회 겹침</em>}
+                  <small>{short(x.since)} ~ {short(x.last)}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {res && res.failed.length > 0 && <p className="vnote">불러오지 못한 회원: {res.failed.join(", ")}</p>}
     </>
   );
 }

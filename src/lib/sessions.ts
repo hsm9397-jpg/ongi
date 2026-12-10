@@ -97,7 +97,7 @@ async function visitDb(pageId: string): Promise<string | null> {
   return null;
 }
 
-async function visits(pageId: string): Promise<Visit[]> {
+export async function visits(pageId: string): Promise<Visit[]> {
   const db = await visitDb(pageId);
   if (!db) return [];
   const out: Visit[] = [];
@@ -202,4 +202,22 @@ export async function programKindOf(name: string): Promise<"pt" | "fascia"> {
   } catch {
     return "fascia";
   }
+}
+
+/** 회차 번호 점검 (2026-12-10 대표): 지금 회원권(마지막 '1' 이후)에서 빠진 번호·겹친 번호 */
+export function numberingIssues(vs: Visit[]): { nums: number[]; missing: number[]; dup: number[]; since: string; last: string } | null {
+  const sorted = [...vs].sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
+  let one = -1;
+  sorted.forEach((v, i) => v.n === 1 && (one = i));
+  if (one < 0) return null;
+  const cur = sorted.slice(one);
+  const nums = cur.map((v) => v.n);
+  const max = Math.max(...nums);
+  const count = new Map<number, number>();
+  nums.forEach((n) => count.set(n, (count.get(n) ?? 0) + 1));
+  const missing: number[] = [];
+  for (let n = 1; n <= max; n++) if (!count.has(n)) missing.push(n);
+  const dup = [...count].filter(([, c]) => c > 1).map(([n]) => n).sort((a, b) => a - b);
+  if (!missing.length && !dup.length) return null;
+  return { nums, missing, dup, since: cur[0].date, last: cur[cur.length - 1].date };
 }
