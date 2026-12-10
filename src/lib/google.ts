@@ -83,7 +83,7 @@ export async function listEvents(
       const start = new Date(allDay ? `${e.start!.date}T00:00:00+09:00` : e.start!.dateTime!);
       const end = new Date(allDay ? `${e.end!.date}T00:00:00+09:00` : e.end!.dateTime!);
       const summary = e.summary ?? "";
-      const dayOff = BOOKING.dayOffKeywords.some((k) => summary.includes(k));
+      const dayOff = BOOKING.dayOffKeywords.some((k) => summary.toLowerCase().includes(k.toLowerCase())); // Off·OFF·off 모두 (2026-12-10)
       const open = isOpenTitle(summary) && !allDay;
       out.push({
         id: e.id,
