@@ -5,7 +5,7 @@ import VisitBeacon from "@/components/VisitBeacon";
 import InsightTracker from "@/components/InsightTracker";
 import { GOOGLE_SITE_VERIFICATION, NAVER_SITE_VERIFICATION, SITE_URL } from "@/config/site";
 
-const TITLE = "온기 | Conditioning Studio 온기 근막이완 컨디셔닝";
+const TITLE = "온기 공식 홈페이지"; // 2026-12-10 대표 (이전: 온기 | Conditioning Studio 온기 근막이완 컨디셔닝)
 const DESC = "몸을 편안하게, 움직임을 자유롭게. 온기 근막이완 컨디셔닝 소개, 지점 안내(잠원동 1·2호점·신반포스퀘어점·선릉점), 첫 방문·회원·PT 상담 예약을 한곳에서.";
 
 export const metadata: Metadata = {
