@@ -66,7 +66,7 @@ export default function InsightTracker() {
     document.addEventListener("click", onClick, true);
 
     // 영상: 재생 시작·끝까지 시청을 영상마다 한 번씩 센다 (클릭 목록에 '영상 재생 · 이름'으로 나옴)
-    const VIDEO_NAME: Record<string, string> = { "recheck.mp4": "전체 과정(재확인)", "ongi-method.mp4": "근막이완 소개" };
+    const VIDEO_NAME: Record<string, string> = { "recheck.mp4": "전체 과정(재확인, 예전 세로 영상)", "ongi-method.mp4": "근막이완 소개", "recheck-tv.mp4": "방송: 재확인 과정 (진행 과정 05)", "tools.mp4": "방송: 사용하는 도구 (FAQ)", "interview.mp4": "방송: 대표 인터뷰 (근막이완 왜 하나요)" };
     const videoName = (v: HTMLVideoElement) => {
       const f = (v.currentSrc || v.src || "").split("?")[0].split("/").pop() ?? "";
       return v.dataset.insight || VIDEO_NAME[f] || f || "영상";

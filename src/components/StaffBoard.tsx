@@ -431,10 +431,10 @@ function Insight({ staffKey }: { staffKey: string }) {
           ) : <p className="vnote">아직 기록이 없어요.</p>}
 
           <h4 className="ins-h">영상 시청 <small>재생 · 끝까지 본 수 (2026-11-11부터)</small></h4>
-          <Bars rows={(d.videos ?? []).map((v) => ({ label: v.name, n: v.plays, sub: `재생 ${v.plays} · 끝까지 ${v.ends}` }))} />
+          <Bars rows={(d.videos ?? []).map((v) => ({ label: vname(v.name), n: v.plays, sub: `재생 ${v.plays} · 끝까지 ${v.ends}` }))} />
 
           <h4 className="ins-h">홈에서 많이 누른 것</h4>
-          {homeClicks.length ? <Bars rows={homeClicks.slice(0, 15).map((c) => ({ label: c.label, n: c.n }))} /> : <p className="vnote">아직 기록이 없어요.</p>}
+          {homeClicks.length ? <Bars rows={homeClicks.slice(0, 15).map((c) => ({ label: vname(c.label), n: c.n }))} /> : <p className="vnote">아직 기록이 없어요.</p>}
 
           {otherClicks.length > 0 && (
             <>
@@ -596,4 +596,16 @@ function SessionCheck({ staffKey }: { staffKey: string }) {
       {res && res.failed.length > 0 && <p className="vnote">불러오지 못한 회원: {res.failed.join(", ")}</p>}
     </>
   );
+}
+
+// 이미 파일 이름으로 쌓인 영상 기록도 한글로 보이게 (2026-12-11 대표)
+const VIDEO_KO: Record<string, string> = {
+  "recheck-tv.mp4": "방송: 재확인 과정 (진행 과정 05)",
+  "tools.mp4": "방송: 사용하는 도구 (FAQ)",
+  "interview.mp4": "방송: 대표 인터뷰 (근막이완 왜 하나요)",
+  "recheck.mp4": "전체 과정(재확인, 예전 세로 영상)",
+  "ongi-method.mp4": "근막이완 소개",
+};
+function vname(label: string) {
+  return label.replace(/[\w.-]+\.mp4/g, (f) => VIDEO_KO[f] ?? f);
 }
