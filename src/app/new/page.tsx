@@ -1,6 +1,6 @@
-/** 홈 시안 v3 (2026-12-12 대표): 내용은 홈과 같고 디자인만 도시적·심플하게 (urban.css, .urban 범위). 검색 노출 안 함 */
-export const metadata = { title: "온기 | 홈 시안 (어반)", robots: { index: false, follow: false } };
-import "./urban.css";
+/** 홈 시안 v4 (2026-12-12 대표): 흑백 시안과 완전히 다르게. 밝은 흰 바탕·코발트 블루·둥근 카드, 사진은 컬러 그대로 (city.css, .city 범위). 검색 노출 안 함 */
+export const metadata = { title: "온기 | 홈 시안 (시티)", robots: { index: false, follow: false } };
+import "./city.css";
 import { BOOKING, BRANCHES, publicBranches } from "@/config/branches";
 import TeamGrid from "@/components/TeamGrid";
 import FaqAnswer from "@/components/FaqAnswer";
@@ -43,13 +43,13 @@ export default function Home() {
     })),
   };
   return (
-    <div className="urban">
+    <div className="city">
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" precedence="default" />
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&display=swap" precedence="default" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" precedence="default" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(seo).replace(/</g, "\\u003c") }} />
       <nav className="topnav" aria-label="바로가기">
         <a href="#top" className="topnav-logo" aria-label="맨 위로">
-          <span className="u-mark">ONGI<small>온기</small></span>
+          <span className="c-mark"><img src="/logo-solid.png" alt="" width={880} height={669} /> 온기</span>
         </a>
         <div className="topnav-links">
           <a href="/member" className="nav-member">회원 페이지</a>
@@ -62,24 +62,27 @@ export default function Home() {
       <main id="top">
         {/* 첫 화면 */}
         <header className="hero">
-          <HeroVideo />
+          <div className="c-video"><HeroVideo /></div>
           <EventNotice img="/event/anniv-public-1231.webp" alt="온기 1주년 감사제. 지금까지 온기를 찾아주신 모든 분들께 감사의 마음을 전합니다. 대상 온기의 모든 회원, 기간 2026년 11월 1일부터 12월 31일까지" until="2026-12-31" banner={{ title: "온기 1주년 감사제", sub: "2026. 11. 1 ~ 12. 31", note: "자세한 내용은 회원들께만 안내됩니다." }} />
-          <div className="u-hero">
-            <p className="u-kick">Sports Conditioning Studio — Seoul</p>
-            <h1 id="hero-logo" className="u-word">ONGI<span>온기 근막이완 컨디셔닝</span></h1>
-            <p className="slogan">{HERO.slogan}</p>
+          <div className="c-hero">
+            <p className="c-pill"><i aria-hidden /> 서울 잠원 · 신반포 · 선릉</p>
+            <h1 id="hero-logo" className="c-title">{HERO.slogan}</h1>
             <p className="lead">{HERO.lead}</p>
             <div className="hero-cta">
-              <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기 <i aria-hidden>→</i></a>
-              <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지 <i aria-hidden>→</i></a>
+              <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>
+              <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지</a>
             </div>
-            <ul className="u-meta"><li>100% 예약제</li><li>50분 1:1</li><li>개인 맞춤 컨디셔닝</li></ul>
+            <div className="c-facts">
+              <div><b>100%</b><span>예약제</span></div>
+              <div><b>50분</b><span>1:1 세션</span></div>
+              <div><b>4곳</b><span>직영 지점</span></div>
+            </div>
           </div>
         </header>
 
         {/* 온기 이야기 */}
         <section id="about" className="sec">
-          <h2 data-k="About">{STORY.title}</h2>
+          <h2>{STORY.title}</h2>
           {STORY.paragraphs.map((p) => <p key={p} className={p.startsWith("'") ? "story-quote" : undefined}>{p}</p>)}
           <div className="stats3">
             {STORY.stats.map((s) => (
@@ -92,7 +95,7 @@ export default function Home() {
 
         {/* 근막이완 */}
         <section id="method" className="sec">
-          <h2 data-k="Method">{METHOD.title}</h2>
+          <h2>{METHOD.title}</h2>
           <div className="method">
             <MethodVideo src="/video/ongi-method.mp4" poster="/video/ongi-method.jpg" />
             <div className="method-body">
@@ -109,7 +112,7 @@ export default function Home() {
 
         {/* 근막이완 왜 하나요 (2026-11-11 대표) */}
         <section id="why" className="sec">
-          <h2 data-k="Why">근막이완, 왜 하는 건가요?</h2>
+          <h2>근막이완, 왜 하는 건가요?</h2>
           {/* 방송 인터뷰 (2026-12-09 대표): 4컷 이미지 위 */}
           <figure className="why-video">
             <video src="/journey/interview.mp4" poster="/journey/interview-poster.webp" controls playsInline preload="none" width={1280} height={720} />
@@ -120,7 +123,7 @@ export default function Home() {
 
         {/* 첫 방문부터 이후까지 */}
         <section id="process" className="sec journey">
-          <h2 data-k="Process">{JOURNEY.title}</h2>
+          <h2>{JOURNEY.title}</h2>
           <img className="j-steps4" src="/journey/steps4.webp" width={1076} height={1461} alt="온기 근육 케어 4단계. 1. 몸 상태를 평가합니다. 2. 부드럽게 이완합니다. 3. 약화된 근육을 강화합니다. 4. 현재 상태 피드백 및 사후 관리를 진행합니다." loading="lazy" />
           <p className="j-lead">{JOURNEY.lead}</p>
           <div className="j-why">
@@ -158,7 +161,7 @@ export default function Home() {
 
         {/* 고객 후기 */}
         <section id="reviews" className="sec reviews">
-          <h2 data-k="Reviews">고객 후기</h2>
+          <h2>고객 후기</h2>
           <p className="rv-lead">네이버·당근에 고객님들이 남겨주신 후기 중 일부를 그대로 옮겼어요.</p>
           <Reviews />
           <p className="rv-hint">옆으로 넘겨서 더 보기 →</p>
@@ -167,7 +170,7 @@ export default function Home() {
 
         {/* 지점 */}
         <section id="branches" className="sec">
-          <h2 data-k="Locations">지점 안내 <small className="h2-note">온기의 모든 지점은 직영으로 운영됩니다.</small></h2>
+          <h2>지점 안내 <small className="h2-note">온기의 모든 지점은 직영으로 운영됩니다.</small></h2>
           <div className="bcards">
             {BRANCH_CARDS.map((c) => {
               const b = branchById[c.id];
@@ -217,7 +220,7 @@ export default function Home() {
 
         {/* 팀 */}
         <section id="team" className="sec">
-          <h2 data-k="Team">온기 컨디셔닝 팀</h2>
+          <h2>온기 컨디셔닝 팀</h2>
           <TeamGrid team={TEAM} />
           <div className="promise">
             <p>{TEAM_PROMISE.lead}</p>
@@ -227,7 +230,7 @@ export default function Home() {
 
         {/* 이용 안내 */}
         <section id="info" className="sec">
-          <h2 data-k="Guide & Price">이용 안내 · 금액</h2>
+          <h2>이용 안내 · 금액</h2>
           <div className="pricing">
             <div className="pricing-pair">
             {PRICING.map((p) => (
@@ -252,7 +255,7 @@ export default function Home() {
 
         {/* 예약 */}
         <section id="book" className="sec">
-          <h2 data-k="Booking">예약하기</h2>
+          <h2>예약하기</h2>
           <BookingFlow
             branches={branches}
             trialPrice={BOOKING.trialPriceText}
@@ -263,7 +266,7 @@ export default function Home() {
 
         {/* FAQ */}
         <section id="faq" className="sec">
-          <h2 data-k="FAQ">자주 묻는 질문</h2>
+          <h2>자주 묻는 질문</h2>
           <div className="faq">
             {FAQ.map((f) => (
               <details key={f.q}>
