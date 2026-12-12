@@ -724,7 +724,10 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
               </span>
             ))}
           </div>
-          <p className="kind-desc naver-once">⚠️ 최초 1회만 네이버 예약을 이용합니다.</p>
+          <div className="kind-desc naver-once">
+            <b>⚠️ 최초 1회만 네이버 예약을 이용합니다.</b>
+            <span>이후 예약은 현장에서 혹은 홈페이지를 통해 편리하게 예약 가능합니다.</span>
+          </div>
         </div>
       )}
 

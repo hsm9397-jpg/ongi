@@ -886,3 +886,6 @@ details.contra[open] .contra-sub u{display:none}
 .sc-why em{font-style:normal;font-weight:700;padding:1px 8px;border-radius:999px}
 .sc-miss{background:#fbeceb;color:#9e0a0a}.sc-dup{background:#fff4d6;color:#8a5a00}
 .contra-hosp{font-size:.85em;font-weight:600;color:inherit;margin-left:4px}
+.kind-desc.naver-once{display:flex;flex-direction:column;gap:4px}
+.kind-desc.naver-once b{font-weight:800}
+.kind-desc.naver-once span{font-size:14.5px;font-weight:500;color:#5a2a26;line-height:1.5}
