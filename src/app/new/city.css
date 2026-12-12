@@ -150,3 +150,7 @@ html:has(.city),body:has(.city){background:#f4efe7}
   .city .hero-cta,.city .c-facts{max-width:520px}
 }
 .city .c-logo{display:block;width:clamp(120px,32vw,170px);height:auto;margin:0 0 4px}
+/* 2026-12-12 대표: 상단 로고가 구겨지지 않게 — 투명 로고 한 개, 메뉴는 한 줄 가로 스크롤 */
+.city .topnav{flex-wrap:nowrap!important;align-items:center;gap:10px}
+.city .c-mark img{width:auto!important;height:30px!important;border-radius:0!important;display:block}
+.city .topnav-links{flex:1;min-width:0}
