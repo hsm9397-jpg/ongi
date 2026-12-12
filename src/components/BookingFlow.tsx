@@ -598,7 +598,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
             <h3>현재 예약이 어렵습니다</h3>
             <p>현재 가장 빠른 선릉점을 이용해 주세요.</p>
             {(() => {
-              const f = branches.find((x) => !x.hidden && x.bookable && !x.trialClosed && !x.waitlist && x.naverTrial);
+              const f = branches.find((x) => x.id === "sl" && x.naverTrial); // 안내 문구가 선릉점이므로 버튼도 선릉점 고정
               return f ? (
                 <a className="primary" href={f.naverTrial} target="_blank" rel="noopener noreferrer" onClick={() => setClosedPop(false)}>
                   {f.short} 예약하러 가기
@@ -624,7 +624,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
               예약하러 가기
             </a>
             {(() => {
-              const f = branches.find((x) => !x.hidden && x.bookable && !x.trialClosed && !x.waitlist && x.naverTrial);
+              const f = branches.find((x) => x.id === "sl" && x.naverTrial); // 안내 문구가 선릉점이므로 버튼도 선릉점 고정
               return f ? (
                 <a className="ghost" href={f.naverTrial} target="_blank" rel="noopener noreferrer" onClick={() => setWaitPop(null)}>
                   {f.short} 예약하러 가기
@@ -716,7 +716,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
                 </a>
               ) : (
                 <button key={b.id} type="button" className="chip" onClick={() => setClosedPop(true)}>
-                  <span className="nl">{b.short.replace(" (잠원동", "\n(잠원동")}</span> <small>예약 불가</small>
+                  <span className="nl">{b.short.replace(" (잠원동", "\n(잠원동")}</span>
                 </button>
               )
             )}
