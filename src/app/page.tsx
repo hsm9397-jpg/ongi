@@ -78,7 +78,6 @@ export default function Home() {
           {/* 2026-12-12 전환율 개선: 첫 방문 혜택·방송 소개를 첫 화면에 */}
           <div className="hero-proof">
             <a className="hp-offer" href="#trial"><b>첫 방문 30% 혜택</b><span>{BOOKING.trialPriceText}</span></a>
-            <a className="hp-tv" href="#why"><span aria-hidden>📺</span> VJ특공대 리턴즈 방영</a>
           </div>
           <div className="hero-cta">
             <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>

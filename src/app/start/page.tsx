@@ -31,7 +31,7 @@ export default function Start() {
           <span>{BOOKING.trialPriceText}</span>
         </div>
         <a className="st-cta" href="#st-branch">지점 고르고 예약하기 ↓</a>
-        <p className="st-tv"><span aria-hidden>📺</span> VJ특공대 리턴즈 방영 · 100% 예약제</p>
+        <p className="st-tv">100% 예약제 · 50분 1:1</p>
       </header>
 
       <section className="st-sec">
