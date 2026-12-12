@@ -142,5 +142,10 @@ html:has(.city),body:has(.city){background:#f4efe7}
 }
 @media (min-width:1000px){
   /* 홈 PC 배치(.home)와 함께 쓸 때: 감사제 배너는 첫 화면 아래 가운데 */
-  .city .hero>.ev-banner{grid-column:1/-1;grid-row:2;justify-self:center;width:100%;max-width:560px}
+  /* 2026-12-12 대표: 감사제 배너는 영상 왼쪽, 버튼·숫자 카드와 같은 폭으로 */
+  .city .hero{grid-template-rows:auto auto;row-gap:18px}
+  .city .c-video{grid-row:1/span 2!important;align-self:center}
+  .city .c-hero{grid-row:1;align-self:end}
+  .city .hero>.ev-banner{grid-column:1;grid-row:2;align-self:start;justify-self:start;width:100%;max-width:520px;margin:0}
+  .city .hero-cta,.city .c-facts{max-width:520px}
 }
