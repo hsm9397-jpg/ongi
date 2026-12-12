@@ -67,7 +67,7 @@ export default function Home() {
           <div className="c-hero">
             {/* 2026-12-12 대표: 지역 표시 대신 붓글씨 로고 */}
             <img className="c-logo" src="/logo.png" alt="온기 (편안할 온 · 몸 기)" width={800} height={589} />
-            <h1 id="hero-logo" className="c-title">{HERO.slogan}</h1>
+            <h1 id="hero-logo" className="c-title">{HERO.slogan.split(", ").map((t, i, a) => <span key={t}>{t}{i < a.length - 1 ? "," : ""}{i < a.length - 1 && <br />}</span>)}</h1>
             <p className="lead">{HERO.lead}</p>
             <div className="hero-cta">
               <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>

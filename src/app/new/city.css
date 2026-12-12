@@ -154,3 +154,11 @@ html:has(.city),body:has(.city){background:#f4efe7}
 .city .topnav{flex-wrap:nowrap!important;align-items:center;gap:10px}
 .city .c-mark img{width:auto!important;height:30px!important;border-radius:0!important;display:block}
 .city .topnav-links{flex:1;min-width:0}
+/* 2026-12-12 대표: 모바일 첫 화면은 로고·문구 가운데 정렬 (로고만 왼쪽에 떠 보이지 않게) */
+@media (max-width:999px){
+  .city .c-hero{align-items:center;text-align:center}
+  .city .c-logo{margin:0 auto 4px}
+  .city .hero .lead{margin:0 auto}
+  .city .hero-cta,.city .c-facts{margin-left:auto;margin-right:auto;width:100%}
+  .city .c-facts div{align-items:center}
+}
