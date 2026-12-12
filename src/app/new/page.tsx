@@ -49,7 +49,7 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(seo).replace(/</g, "\\u003c") }} />
       <nav className="topnav" aria-label="바로가기">
         <a href="#top" className="topnav-logo" aria-label="맨 위로">
-          <span className="c-mark"><img src="/logo-ivory.png" alt="온기" width={480} height={353} /></span>
+          <span className="c-mark"><img src="/logo-mark-ivory.png" alt="온기" width={300} height={172} /></span>
         </a>
         <div className="topnav-links">
           <a href="/member" className="nav-member">회원 페이지</a>
@@ -66,10 +66,9 @@ export default function Home() {
           <EventNotice img="/event/anniv-public-1231.webp" alt="온기 1주년 감사제. 지금까지 온기를 찾아주신 모든 분들께 감사의 마음을 전합니다. 대상 온기의 모든 회원, 기간 2026년 11월 1일부터 12월 31일까지" until="2026-12-31" banner={{ title: "온기 1주년 감사제", sub: "2026. 11. 1 ~ 12. 31", note: "자세한 내용은 회원들께만 안내됩니다." }} />
           <div className="c-hero">
             {/* 2026-12-12 대표: 지역 표시 대신 붓글씨 로고 */}
-            {/* 강제 다크모드에서도 로고 둘레가 좌우 꽉 찬 밝은 띠로 보이게: 띠 색은 이미지(bg-cream.png)라 브라우저가 어둡게 바꾸지 않음 */}
-            <div className="c-band">
-              <img className="c-logo" src="/logo-cream.png" alt="온기 (편안할 온 · 몸 기)" width={480} height={353} />
-            </div>
+            {/* 로고와 좌우 바탕을 한 장의 이미지로: 삼성 인터넷 다크모드가 이미지를 어둡게 해도 로고 바탕과 띠 색이 같게 (2026-12-12) */}
+            <img className="c-band-img" src="/logo-band.png" alt="온기 (편안할 온 · 몸 기)" width={1170} height={401} />
+            <img className="c-logo" src="/logo-cream.png" alt="" aria-hidden width={480} height={353} />
             <h1 id="hero-logo" className="c-title">{HERO.slogan.split(", ").map((t, i, a) => <span key={t}>{t}{i < a.length - 1 ? "," : ""}{i < a.length - 1 && <br />}</span>)}</h1>
             <p className="lead">{HERO.lead}</p>
             <div className="hero-cta">

@@ -169,3 +169,11 @@ html:has(.city),body:has(.city){background:#f4efe7}
 @media (min-width:1000px){
   .city .c-band{margin:0;padding:0;width:auto;justify-content:flex-start;background:none}
 }
+/* 모바일: 로고 띠 이미지(좌우 꽉 참), PC: 기존 로고 */
+.city .c-band-img{display:block;width:calc(100% + 32px);max-width:none;height:auto;margin:0 -16px}
+.city .c-hero>.c-logo{display:none}
+.city .c-mark img{height:28px!important}
+@media (min-width:1000px){
+  .city .c-band-img{display:none}
+  .city .c-hero>.c-logo{display:block}
+}
