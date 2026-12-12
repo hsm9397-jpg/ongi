@@ -672,7 +672,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
         <div className="contra" id="trial-contra">
           <h3>근막이완 금기 대상자 <span className="must">필수 확인</span></h3>
           <p className="contra-sub">해당되시면 예약 전에 카카오톡으로 먼저 문의해 주세요.</p>
-          <h4>절대 금기</h4>
+          <h4>절대 금기 <small className="contra-hosp">(병원을 가셔야 합니다)</small></h4>
           <ul>
             {CONTRA_ABS.map(([k, v]) => (
               <li key={k}><b>{k}</b>{v ? `: ${v}` : ""}</li>

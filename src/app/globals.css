@@ -885,3 +885,4 @@ details.contra[open] .contra-sub u{display:none}
 .sc-why{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
 .sc-why em{font-style:normal;font-weight:700;padding:1px 8px;border-radius:999px}
 .sc-miss{background:#fbeceb;color:#9e0a0a}.sc-dup{background:#fff4d6;color:#8a5a00}
+.contra-hosp{font-size:.85em;font-weight:600;color:inherit;margin-left:4px}
