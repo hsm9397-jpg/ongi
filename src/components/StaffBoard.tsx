@@ -191,7 +191,7 @@ function Visits({ v }: { v: V | null }) {
   const max = Math.max(1, ...week.map((d) => d.visitors));
   return (
     <div className="branch visits">
-      <h3>홈페이지 방문자 <small>{v.since ? `${v.since.slice(2).replace(/-/g, ".")}부터 집계 · ` : ""}같은 기기는 하루 1명으로 셈</small></h3>
+      <h3>홈페이지 방문자 <small>{v.since ? `${v.since.slice(2).replace(/-/g, ".")}부터 집계 · ` : ""}같은 기기는 하루 1명으로 셈 · 12/12부터 회원 페이지 방문 제외</small></h3>
       <div className="stats">
         <div className="stat"><small>오늘</small><b>{v.days[0].visitors}</b></div>
         <div className="stat"><small>어제</small><b>{v.days[1]?.visitors ?? 0}</b></div>

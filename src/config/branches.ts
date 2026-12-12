@@ -156,7 +156,7 @@ export const BRANCHES: Branch[] = [
   },
   {
     id: "sbp",
-    waitlist: true,
+    // 2026-12-12 대표: 신반포스퀘어 대기 예약 해제
     desc: "여성 전용 지점으로 분리된 2룸으로 룸 간의 독립성을 유지하였습니다.",
     address: "서울시 서초구 잠원로8길 25 신반포스퀘어 2층 213-1호",
     mapQuery: "서울 서초구 잠원로8길 25",

@@ -97,6 +97,11 @@ export default function Home() {
           </svg>
           <p className="slogan">{HERO.slogan}</p>
           <p className="lead">{HERO.lead}</p>
+          {/* 2026-12-12 전환율 개선: 첫 방문 혜택·방송 소개를 첫 화면에 */}
+          <div className="hero-proof">
+            <a className="hp-offer" href="#trial"><b>첫 방문 30% 혜택</b><span>{BOOKING.trialPriceText}</span></a>
+            <a className="hp-tv" href="#why"><span aria-hidden>📺</span> VJ특공대 리턴즈 방영</a>
+          </div>
           <div className="hero-cta">
             <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>
             <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지</a>
@@ -238,7 +243,10 @@ export default function Home() {
                         {b.address}
                       </a>
                     )}
-                    {b?.bookable === false ? <p className="bnotice">현재 예약 불가</p> : b?.trialClosed ? <p className="bnotice">첫 방문 예약 불가 · 기존 회원 예약 가능</p> : null}
+                    {b?.bookable === false ? <p className="bnotice">현재 예약 불가</p> : b?.trialClosed ? <p className="bnotice">첫 방문 예약 불가 · 기존 회원 예약 가능</p> : b?.naverTrial ? (
+                      // 2026-12-12 전환율 개선: 지점 카드에서 바로 첫 방문 예약 (대기 지점은 예약 화면의 대기 안내로)
+                      b.waitlist ? <a className="bcard-book wait" href="#trial">대기 예약 안내 보기</a> : <a className="bcard-book" href={b.naverTrial} target="_blank" rel="noopener noreferrer">이 지점 첫 방문 예약 (30% 혜택)</a>
+                    ) : null}
                   </div>
                 </article>
               );

@@ -8,6 +8,10 @@ export default function VisitBeacon() {
   const path = usePathname();
   useEffect(() => {
     if (path.startsWith("/staff")) return;
+    // 2026-12-12: 회원 페이지 방문은 신규 방문자 수에서 뺀다 (기존 회원이 매일 들어와 숫자가 부풀려짐)
+    let p = path;
+    try { p = decodeURIComponent(path); } catch {}
+    if (p.startsWith("/member") || p.startsWith("/회원")) return;
     fetch("/api/visit", { method: "POST", keepalive: true }).catch(() => {});
   }, [path]);
   // 네이버 예약(체험·PT 상담) 버튼 누름을 센다
