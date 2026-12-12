@@ -662,11 +662,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
         <button className="my-link" onClick={() => document.querySelector(".mp-upcoming")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           내 예약 확인 · 변경 · 취소 <span aria-hidden>›</span>
         </button>
-      ) : (
-      <a className="my-link" href="/member">
-        기존 회원 예약 · 내 예약은 온기 회원 전용 페이지에서 <span aria-hidden>›</span>
-      </a>
-      )}
+      ) : null /* 2026-12-12 대표: 홈 예약하기에서 회원 페이지 링크 제거(상단 '회원 페이지' 버튼으로 충분) */}
 
 
       {manage ? (
