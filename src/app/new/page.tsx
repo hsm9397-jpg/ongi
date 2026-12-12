@@ -59,7 +59,7 @@ export default function Home() {
         </div>
       </nav>
 
-      <main id="top">
+      <main id="top" className="home">
         {/* 첫 화면 */}
         <header className="hero">
           <div className="c-video"><HeroVideo /></div>
