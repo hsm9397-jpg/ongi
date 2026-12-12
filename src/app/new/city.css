@@ -1,16 +1,17 @@
-/* 홈 시안 v4 "시티" (2026-12-12 대표: 흑백 시안과 완전히 다르게).
+/* 2026-12-12 대표: 구성은 유지, 색은 기존 브라운 계열로 (파란색은 사진과 뜸)
+   홈 시안 v4 "시티" (2026-12-12 대표: 흑백 시안과 완전히 다르게).
    밝은 블루그레이 바탕 + 흰 둥근 패널, 코발트 블루 포인트, 사진·영상은 컬러 그대로.
    모든 규칙은 .city 안에서만 → 실제 홈에 영향 없음 */
 .city{
-  --bg:#f2f5fa; --surface:#ffffff; --line:#e3e8f0; --fg:#0f1a2e; --muted:#62708a;
-  --brown:#0f1a2e; --terra:#2e5bff; --terra-soft:#e9efff; --brown-soft:#eef2f8; --off:#f2f5fa; --gold:#62708a;
-  --blue:#2e5bff; --blue-soft:#e9efff; --mint:#16b39a;
+  --bg:#f4efe7; --surface:#fffdf9; --line:#e8dfd2; --fg:#2b211a; --muted:#8a7868;
+  --brown:#5a3a24; --terra:#b5573a; --terra-soft:#f5e3d8; --brown-soft:#f0e6d8; --off:#f4efe7; --gold:#a8865a;
+  --blue:#8c6849; --blue-soft:#f1e7da; --mint:#b5573a;
   --display:"Pretendard Variable","Pretendard","Noto Sans KR",system-ui,sans-serif;
   --body:"Pretendard Variable","Pretendard","Noto Sans KR",system-ui,sans-serif;
   --num:"Manrope","Pretendard Variable","Noto Sans KR",sans-serif;
   font-family:var(--body);color:var(--fg);
 }
-html:has(.city),body:has(.city){background:#f2f5fa}
+html:has(.city),body:has(.city){background:#f4efe7}
 .city button,.city input,.city select,.city textarea{font-family:var(--body)}
 .city *{box-shadow:none}
 
@@ -31,18 +32,18 @@ html:has(.city),body:has(.city){background:#f2f5fa}
 .city .c-video{order:2}
 .city .hero>.ev-banner,.city .hero>:not(.c-hero):not(.c-video){order:3}
 .city .c-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;margin:0;padding:7px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
-.city .c-pill i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(22,179,154,.18)}
+.city .c-pill i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(181,87,58,.16)}
 .city .c-title{margin:0;line-height:1.16;font-size:clamp(34px,9.6vw,64px);font-weight:800;letter-spacing:-.045em;color:var(--fg)}
 .city .hero .lead{margin:0;color:var(--muted);font-size:15.5px;line-height:1.7;max-width:34em;white-space:pre-line}
 .city .hero-cta{display:grid;grid-template-columns:1fr;gap:10px;max-width:460px;margin:6px 0 0;width:100%}
-.city .hero-cta .btn-primary{min-height:56px;border-radius:16px;font-size:16px;font-weight:700;background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(46,91,255,.28)}
+.city .hero-cta .btn-primary{min-height:56px;border-radius:16px;font-size:16px;font-weight:700;background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(90,58,36,.22)}
 .city .hero-cta .btn-member{background:var(--surface);color:var(--fg);border:1px solid var(--line);box-shadow:none}
 .city .c-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:460px}
 .city .c-facts div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .city .c-facts b{font:800 22px/1.1 var(--num);letter-spacing:-.02em;color:var(--blue)}
 .city .c-facts span{font-size:12.5px;color:var(--muted)}
-.city .hero-video{border-radius:28px!important;margin:0!important;width:100%!important;height:min(72svh,640px)!important;aspect-ratio:auto!important;box-shadow:0 20px 50px rgba(15,26,46,.18)!important}
-.city .hero-video-over{background:linear-gradient(to top,rgba(15,26,46,.55),transparent 55%)}
+.city .hero-video{border-radius:28px!important;margin:0!important;width:100%!important;height:min(72svh,640px)!important;aspect-ratio:auto!important;box-shadow:0 20px 50px rgba(60,40,20,.16)!important}
+.city .hero-video-over{background:linear-gradient(to top,rgba(43,33,26,.55),transparent 55%)}
 
 /* 섹션: 흰 둥근 패널 */
 .city .sec{max-width:1080px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:28px 20px;gap:16px}
@@ -50,7 +51,7 @@ html:has(.city),body:has(.city){background:#f2f5fa}
 .city .sec>h2::before{content:"";display:block;width:36px;height:6px;border-radius:999px;background:var(--blue);margin-bottom:14px}
 .city .sec>h2 .h2-note{display:block;margin:8px 0 0;font-size:14px;font-weight:500;color:var(--muted);letter-spacing:-.01em}
 .city .sec h3{font-family:var(--display);font-weight:800;letter-spacing:-.025em;color:var(--fg)}
-.city .sec p{color:#2b3850}
+.city .sec p{color:#3b2e24}
 
 /* 소개 */
 .city .story-quote{font-size:19px;font-weight:700;line-height:1.55;color:var(--fg)!important;background:var(--blue-soft);border:0;border-radius:18px;padding:16px 18px}
@@ -66,7 +67,7 @@ html:has(.city),body:has(.city){background:#f2f5fa}
 .city .steps li{background:var(--bg);border:0;border-radius:16px;padding:14px 16px}
 .city .steps em{font-family:var(--num);font-style:normal;color:var(--blue)}
 .city .j-why{background:var(--fg);border:0;border-radius:20px}
-.city .j-why p{color:#c9d3e6!important}
+.city .j-why p{color:#e6d9c8!important}
 .city .j-why .j-why-a{color:#fff!important}
 .city .j-steps li{background:var(--bg);border:0;border-radius:20px;padding:16px}
 .city .j-steps li+li{margin-top:8px}
@@ -111,9 +112,9 @@ html:has(.city),body:has(.city){background:#f2f5fa}
 .city .kind button[aria-pressed="true"] b{color:var(--blue)}
 .city .chip{border-radius:16px;background:var(--bg);border:1.5px solid var(--line)}
 .city .chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
-.city details.contra.contra-first{background:#fff6ef;border:1.5px solid #ffc9a8;border-radius:20px}
-.city .contra-first .step-n,.city .contra-more{color:#e25b12}
-.city .contra-lead b{color:#c2410c}
+.city details.contra.contra-first{background:#fdf6f2;border:1.5px solid var(--terra);border-radius:20px}
+.city .contra-first .step-n,.city .contra-more{color:var(--terra)}
+.city .contra-lead b{color:#9e0a0a}
 .city .kind-desc.naver-once{background:var(--bg);border:0;border-radius:14px;color:var(--fg)}
 .city .primary{background:var(--blue)!important;color:#fff!important;border-radius:14px}
 
@@ -126,7 +127,7 @@ html:has(.city),body:has(.city){background:#f2f5fa}
 /* 푸터·하단 바: 떠 있는 캡슐 */
 .city .site-foot{color:var(--muted)}
 .city .dock{background:transparent;border:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));gap:8px;pointer-events:none}
-.city .dock a{pointer-events:auto;border-radius:18px;min-height:54px;box-shadow:0 10px 30px rgba(15,26,46,.22)}
+.city .dock a{pointer-events:auto;border-radius:18px;min-height:54px;box-shadow:0 10px 30px rgba(60,40,20,.2)}
 .city .dock .dock-book{background:var(--blue);color:#fff}
 
 .city .ev-banner{border-radius:24px;overflow:hidden}
