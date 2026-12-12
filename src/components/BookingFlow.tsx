@@ -674,9 +674,32 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
       ) : (
       <>
 
+      {!manage && kind === "trial" && (
+        // 2026-12-12 대표: 금기 확인이 가장 중요 → 지점보다 먼저, 요약은 늘 보이고 전체 목록은 접어 둠
+        <details className="contra contra-first" id="trial-contra">
+          <summary>
+            <h3><span className="step-n">1 · 예약 전 확인</span> 근막이완 금기 대상</h3>
+            <p className="contra-lead">피부 상처, 혈전, 출혈성 질환, 급성 염증, 골절 부위가 있거나 임신 중·항응고제 복용 중이라면 <b>예약 전에 카카오톡으로 먼저 문의</b>해 주세요.</p>
+            <u className="contra-more">전체 목록 보기 ›</u>
+          </summary>
+          <h4>절대 금기 <small className="contra-hosp">(병원을 가셔야 합니다)</small></h4>
+          <ul>
+            {CONTRA_ABS.map(([k, v]) => (
+              <li key={k}><b>{k}</b>{v ? `: ${v}` : ""}</li>
+            ))}
+          </ul>
+          <h4>상대적 금기</h4>
+          <ul>
+            {CONTRA_REL.map((v) => <li key={v}>{v}</li>)}
+          </ul>
+          <p className="contra-note">※ 정도에 따라 금기되거나 정상적·제한적 적용이 가능해요.</p>
+          <a className="kakao contra-kakao" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer">카카오톡으로 문의하기</a>
+        </details>
+      )}
+
       {kind === "trial" && (
         <div className="step" id="trial-branch">
-          <h3>1 · 지점 <small className="h3-note">온기의 모든 지점은 직영으로 운영됩니다.</small></h3>
+          <h3>2 · 지점 선택 <small className="h3-note">온기의 모든 지점은 직영으로 운영됩니다.</small></h3>
           <div className="chips trial-chips">
             {branches.filter((b) => !b.hidden).map((b) =>
               b.bookable && !b.trialClosed && b.naverTrial ? (
@@ -708,33 +731,12 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
             ))}
           </div>
           <div className="kind-desc naver-once">
-            <b>⚠️ 최초 1회만 네이버 예약을 이용합니다.</b>
+            <b>ⓘ 최초 1회만 네이버 예약을 이용합니다.</b>
             <span>이후 예약은 현장에서 혹은 홈페이지를 통해 편리하게 예약 가능합니다.</span>
           </div>
         </div>
       )}
 
-      {!manage && kind === "trial" && (
-        // 2026-12-12 전환율 개선: 지점 선택 뒤로 옮기고 접어 둠 (펼치면 전체 목록)
-        <details className="contra" id="trial-contra">
-          <summary>
-            <h3>예약 전 확인해 주세요 <span className="must">근막이완 금기 대상</span></h3>
-            <p className="contra-sub">아래에 해당되면 예약 전에 카카오톡으로 먼저 문의해 주세요.<u>목록 보기 ›</u></p>
-          </summary>
-          <h4>절대 금기 <small className="contra-hosp">(병원을 가셔야 합니다)</small></h4>
-          <ul>
-            {CONTRA_ABS.map(([k, v]) => (
-              <li key={k}><b>{k}</b>{v ? `: ${v}` : ""}</li>
-            ))}
-          </ul>
-          <h4>상대적 금기</h4>
-          <ul>
-            {CONTRA_REL.map((v) => <li key={v}>{v}</li>)}
-          </ul>
-          <p className="contra-note">※ 정도에 따라 금기되거나 정상적·제한적 적용이 가능해요.</p>
-          <a className="kakao contra-kakao" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer">카카오톡으로 문의하기</a>
-        </details>
-      )}
 
       {kind === "pt" && ptBranch && (
         <div className="step">

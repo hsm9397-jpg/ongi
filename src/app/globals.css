@@ -930,3 +930,14 @@ details.contra .must{background:transparent;color:var(--terra);border:1px solid 
 .st-kakao{display:block;text-align:center;padding:13px;border-radius:12px;background:#fee500;color:#191919;font-weight:700;text-decoration:none}
 .st-home{text-align:center;font-size:14px;color:var(--muted)}
 .st-sec,.st-hero{min-width:0;max-width:100%}
+/* 2026-12-12 대표: 금기 확인 먼저·강조, 네이버 안내는 보조 */
+details.contra.contra-first{border:1.5px solid var(--terra);background:#fdf6f2}
+.contra-first>summary h3{font-size:16px;color:var(--brown);display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.contra-first .step-n{font-size:12.5px;font-weight:600;color:var(--terra);letter-spacing:.02em}
+.contra-lead{margin:6px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink,#2b211b)}
+.contra-lead b{color:#9e0a0a}
+.contra-more{display:inline-block;margin-top:8px;color:var(--terra);font-weight:700;font-size:13.5px}
+details.contra-first[open] .contra-more{display:none}
+.kind-desc.naver-once{color:var(--brown,#3A2A20);background:#f3ece3;border:1px solid #e2d5c4;font-size:15px;text-align:left;padding:10px 14px}
+.kind-desc.naver-once b{font-weight:700}
+.kind-desc.naver-once span{color:var(--muted,#8a7768);font-size:13.5px}
