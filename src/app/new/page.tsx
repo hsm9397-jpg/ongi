@@ -49,7 +49,7 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(seo).replace(/</g, "\\u003c") }} />
       <nav className="topnav" aria-label="바로가기">
         <a href="#top" className="topnav-logo" aria-label="맨 위로">
-          <span className="c-mark"><img src="/logo-mark-ivory.png" alt="온기" width={300} height={172} /></span>
+          <span className="c-mark"><img src="/logo-mark-ivory.png" alt="온기" width={300} height={177} /></span>
         </a>
         <div className="topnav-links">
           <a href="/member" className="nav-member">회원 페이지</a>
