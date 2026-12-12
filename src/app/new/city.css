@@ -66,9 +66,9 @@ html:has(.city),body:has(.city){background:#f4efe7}
 .city .method video,.city .why-video video,.city .j-steps4,.city .j-imgs img,.city .j-video video{border-radius:20px}
 .city .steps li{background:var(--bg);border:0;border-radius:16px;padding:14px 16px}
 .city .steps em{font-family:var(--num);font-style:normal;color:var(--blue)}
-.city .j-why{background:var(--fg);border:0;border-radius:20px}
-.city .j-why p{color:#e6d9c8!important}
-.city .j-why .j-why-a{color:#fff!important}
+.city .j-why{background:var(--blue-soft);border:0;border-radius:20px}
+.city .j-why p{color:var(--muted)!important}
+.city .j-why .j-why-a{color:var(--brown)!important}
 .city .j-steps li{background:var(--bg);border:0;border-radius:20px;padding:16px}
 .city .j-steps li+li{margin-top:8px}
 .city .j-n{background:var(--blue);color:#fff;border:0;border-radius:12px;font-family:var(--num);font-weight:800}
