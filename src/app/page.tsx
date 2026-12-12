@@ -1,4 +1,6 @@
+/** 2026-12-12 대표: /new 시안(시티, 브라운)을 기본 홈으로. 이전 홈은 /old */
 export const metadata = { alternates: { canonical: "/" } };
+import "./new/city.css";
 import { BOOKING, BRANCHES, publicBranches } from "@/config/branches";
 import TeamGrid from "@/components/TeamGrid";
 import FaqAnswer from "@/components/FaqAnswer";
@@ -19,15 +21,6 @@ const NAV = [
   ["info", "이용·금액"],
   ["faq", "FAQ"],
 ];
-
-function Logo({ width }: { width: number }) {
-  return (
-    <picture>
-      {/* 다크모드 대비로 배경 칠한 로고 유지. 위 이벤트 배너 그림자에 겹치면 네모 경계가 보여 간격을 둠 (2026-11-10) */}
-      <img src="/logo-solid.png" alt="온기 (편안할 온 · 몸 기)" width={880} height={669} style={{ width: Math.round(width * 1.1), height: "auto", borderRadius: 12, marginTop: 28 }} />
-    </picture>
-  );
-}
 
 export default function Home() {
   const branches = publicBranches();
@@ -50,11 +43,13 @@ export default function Home() {
     })),
   };
   return (
-    <>
+    <div className="city">
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" precedence="default" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" precedence="default" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(seo).replace(/</g, "\\u003c") }} />
       <nav className="topnav" aria-label="바로가기">
         <a href="#top" className="topnav-logo" aria-label="맨 위로">
-          <Logo width={52} />
+          <span className="c-mark"><img src="/logo-mark-ivory.png" alt="온기" width={300} height={177} /></span>
         </a>
         <div className="topnav-links">
           <a href="/member" className="nav-member">회원 페이지</a>
@@ -67,19 +62,25 @@ export default function Home() {
       <main id="top" className="home">
         {/* 첫 화면 */}
         <header className="hero">
-          <HeroVideo />
+          <div className="c-video"><HeroVideo /></div>
           <EventNotice img="/event/anniv-public-1231.webp" alt="온기 1주년 감사제. 지금까지 온기를 찾아주신 모든 분들께 감사의 마음을 전합니다. 대상 온기의 모든 회원, 기간 2026년 11월 1일부터 12월 31일까지" until="2026-12-31" banner={{ title: "온기 1주년 감사제", sub: "2026. 11. 1 ~ 12. 31", note: "자세한 내용은 회원들께만 안내됩니다." }} />
-          <h1 id="hero-logo"><Logo width={220} /></h1>
-          <svg className="eyebrow" viewBox="0 0 1000 64" role="img" aria-label={HERO.eyebrow}>
-            <text x="0" y="50" textLength="1000" lengthAdjust="spacing">{HERO.eyebrow.toUpperCase()}</text>
-          </svg>
-          <p className="slogan">{HERO.slogan}</p>
-          <p className="lead">{HERO.lead}</p>
-          <div className="hero-cta">
-            <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>
-            <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지</a>
+          <div className="c-hero">
+            {/* 2026-12-12 대표: 지역 표시 대신 붓글씨 로고 */}
+            {/* 로고와 좌우 바탕을 한 장의 이미지로: 삼성 인터넷 다크모드가 이미지를 어둡게 해도 로고 바탕과 띠 색이 같게 (2026-12-12) */}
+            <img className="c-band-img" src="/logo-band.png" alt="온기 (편안할 온 · 몸 기)" width={1170} height={401} />
+            <img className="c-logo" src="/logo-cream.png" alt="" aria-hidden width={480} height={353} />
+            <h1 id="hero-logo" className="c-title">{HERO.slogan.split(", ").map((t, i, a) => <span key={t}>{t}{i < a.length - 1 ? "," : ""}{i < a.length - 1 && <br />}</span>)}</h1>
+            <p className="lead">{HERO.lead}</p>
+            <div className="hero-cta">
+              <a className="btn-primary" href="#trial">신규(30%혜택) 예약하기</a>
+              <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지</a>
+            </div>
+            <div className="c-facts">
+              <div><b>100%</b><span>예약제</span></div>
+              <div><b>50분</b><span>1:1 세션</span></div>
+              <div><b>4곳</b><span>직영 지점</span></div>
+            </div>
           </div>
-          <p className="badge">100% 예약제 · 50분 1:1 · 개인 맞춤 컨디셔닝</p>
         </header>
 
         {/* 온기 이야기 */}
@@ -302,6 +303,6 @@ export default function Home() {
         <a className="dock-book" href="#trial">신규(30%혜택) 예약하기</a>
         <a className="dock-kakao" href={LINKS.kakao} target="_blank" rel="noopener noreferrer">카카오톡 문의</a>
       </div>
-    </>
+    </div>
   );
 }
