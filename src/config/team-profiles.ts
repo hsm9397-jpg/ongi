@@ -17,7 +17,7 @@ export const PROFILES: Record<string, Profile> = {
           "CES Korea 대한교정운동전문가협회 34기",
           "KT tape Instructor course ’20",
           "Total gym 필라테스 Instructor ’20",
-          "前 피트니스프랜즈 소속 트레이너",
+          "트레이닝 경력 8년",
           "現 온기PT&근막이완, 온기 근막이완 대표",
         ],
       },
