@@ -3,6 +3,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import VisitBeacon from "@/components/VisitBeacon";
 import NaverAnalytics from "@/components/NaverAnalytics";
+import GoogleTag from "@/components/GoogleTag";
 import InsightTracker from "@/components/InsightTracker";
 import { GOOGLE_SITE_VERIFICATION, NAVER_SITE_VERIFICATION, SITE_URL } from "@/config/site";
 
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Analytics />
         <VisitBeacon />
         <NaverAnalytics />
+        <GoogleTag />
         <InsightTracker />
       </body>
     </html>
