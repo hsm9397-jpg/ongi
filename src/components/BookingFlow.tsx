@@ -596,15 +596,13 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
         <div className="pop-bg" onClick={() => setClosedPop(false)}>
           <div className="pop wait" role="dialog" aria-modal="true" aria-label="예약 안내" onClick={(e) => e.stopPropagation()}>
             <h3>현재 예약이 어렵습니다</h3>
-            <p>현재 가장 빠른 선릉점을 이용해 주세요.</p>
-            {(() => {
-              const f = branches.find((x) => x.id === "sl" && x.naverTrial); // 안내 문구가 선릉점이므로 버튼도 선릉점 고정
-              return f ? (
-                <a className="primary" href={f.naverTrial} target="_blank" rel="noopener noreferrer" onClick={() => setClosedPop(false)}>
-                  {f.short} 예약하러 가기
-                </a>
-              ) : null;
-            })()}
+            <p>다른 지점을 이용해 주세요.</p>
+            {/* 2026-12-12 대표: 특정 지점 대신 바로 예약 가능한 지점 전부(대기·첫방문 불가 제외) */}
+            {branches.filter((x) => !x.hidden && x.bookable && !x.trialClosed && !x.waitlist && x.naverTrial).map((f, i) => (
+              <a key={f.id} className={i === 0 ? "primary" : "ghost"} href={f.naverTrial} target="_blank" rel="noopener noreferrer" onClick={() => setClosedPop(false)}>
+                {f.short} 예약하러 가기
+              </a>
+            ))}
             <button className="mp-forget" onClick={() => setClosedPop(false)}>닫기</button>
           </div>
         </div>
@@ -618,19 +616,16 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
               <li className="wait-key">해당 예약 날짜와 시간은 확정이 아닙니다.</li>
               <li>순번이 되면 담당자가 개별 연락을 드려 일정을 조율합니다. 이때 예약 확정입니다.</li>
               <li>예약자 정보에 가능한 시간대를 구체적으로 적어주실수록 일정을 앞당겨 연락드릴 수 있습니다.</li>
-              <li>현재 가장 빠른 일정은 선릉점입니다.</li>
+              <li>더 빨리 이용하시려면 바로 예약 가능한 다른 지점을 이용해 주세요.</li>
             </ul>
             <a className="primary" href={waitPop.naverTrial} target="_blank" rel="noopener noreferrer" onClick={() => setWaitPop(null)}>
               예약하러 가기
             </a>
-            {(() => {
-              const f = branches.find((x) => x.id === "sl" && x.naverTrial); // 안내 문구가 선릉점이므로 버튼도 선릉점 고정
-              return f ? (
-                <a className="ghost" href={f.naverTrial} target="_blank" rel="noopener noreferrer" onClick={() => setWaitPop(null)}>
-                  {f.short} 예약하러 가기
-                </a>
-              ) : null;
-            })()}
+            {branches.filter((x) => !x.hidden && x.bookable && !x.trialClosed && !x.waitlist && x.naverTrial).map((f) => (
+              <a key={f.id} className="ghost" href={f.naverTrial} target="_blank" rel="noopener noreferrer" onClick={() => setWaitPop(null)}>
+                {f.short} 예약하러 가기
+              </a>
+            ))}
             <button className="mp-forget" onClick={() => setWaitPop(null)}>닫기</button>
           </div>
         </div>
