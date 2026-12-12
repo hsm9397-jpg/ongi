@@ -162,3 +162,10 @@ html:has(.city),body:has(.city){background:#f4efe7}
   .city .hero-cta,.city .c-facts{margin-left:auto;margin-right:auto;width:100%}
   .city .c-facts div{align-items:center}
 }
+/* 2026-12-12 대표: 로고 바탕만 밝게 튀지 않게 좌우 꽉 찬 밝은 띠, 상단 로고는 둥근 모서리 */
+.city .c-band{background:#f4efe7 url(/bg-cream.png) repeat;margin:0 -16px;padding:14px 16px 10px;width:calc(100% + 32px);display:flex;justify-content:center}
+.city .c-band .c-logo{margin:0}
+.city .c-mark img{border-radius:8px!important}
+@media (min-width:1000px){
+  .city .c-band{margin:0;padding:0;width:auto;justify-content:flex-start;background:none}
+}
