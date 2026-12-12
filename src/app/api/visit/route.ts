@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { recordClick, recordVisit, visitsReady } from "@/lib/visits";
+import { recordClick, recordMemberVisit, recordVisit, visitsReady } from "@/lib/visits";
 import { BRANCHES } from "@/config/branches";
 import { todayKst } from "@/lib/time";
 import { clientIp, tooMany } from "@/lib/validate";
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!visitsReady() || BOT.test(ua)) return new NextResponse(null, { status: 204 });
   const ip = clientIp(req);
   if (tooMany(`visit:${ip}`, 60)) return new NextResponse(null, { status: 204 });
-  const body = (await req.json().catch(() => null)) as { href?: string } | null;
+  const body = (await req.json().catch(() => null)) as { href?: string; member?: boolean } | null;
   try {
     if (body?.href) {
       // 네이버 예약 버튼 클릭: 주소로 지점·종류를 찾는다
@@ -25,7 +25,8 @@ export async function POST(req: Request) {
       else if (pt) await recordClick(todayKst(), "pt", pt.id);
       return new NextResponse(null, { status: 204 });
     }
-    await recordVisit(todayKst(), ip, ua);
+    if (body?.member) await recordMemberVisit(todayKst(), ip, ua);
+    else await recordVisit(todayKst(), ip, ua);
   } catch (e) {
     console.error("visit", e);
   }

@@ -9,10 +9,12 @@ export default function VisitBeacon() {
   useEffect(() => {
     if (path.startsWith("/staff")) return;
     // 2026-12-12: 회원 확인(로그인)을 한 기기는 방문자 수에서 뺀다. 신규가 회원 페이지를 둘러보는 건 그대로 셈 (대표)
+    let member = false;
     try {
-      if (localStorage.getItem("ongi-member")) return;
+      member = !!localStorage.getItem("ongi-member");
     } catch {}
-    fetch("/api/visit", { method: "POST", keepalive: true }).catch(() => {});
+    // 기존 회원은 '회원 방문'으로 따로 셈
+    fetch("/api/visit", member ? { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member: true }) } : { method: "POST", keepalive: true }).catch(() => {});
   }, [path]);
   // 네이버 예약(체험·PT 상담) 버튼 누름을 센다
   useEffect(() => {

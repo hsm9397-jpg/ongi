@@ -6,7 +6,7 @@ import StaffPosts from "./StaffPosts";
 type Ev = { title: string; allDay: boolean; start: string; end: string; startHour: number; kind: "trial" | "member" | "other"; fromWeb: boolean };
 type T = { id: string; name: string; connected: boolean; events: Ev[] };
 type CK = { days: number[]; total: number; todayByBranch: Record<string, number> };
-type V = { ready: boolean; days?: { date: string; visitors: number; views: number }[]; total?: number; totalViews?: number; since?: string | null; clicks?: { trial: CK; pt: CK } | null; branchNames?: Record<string, string> };
+type V = { ready: boolean; days?: { date: string; visitors: number; views: number }[]; total?: number; totalViews?: number; since?: string | null; clicks?: { trial: CK; pt: CK } | null; branchNames?: Record<string, string>; members?: { days: number[]; total: number } | null };
 type B = { id: string; name: string; beds: number; firstHour: number; lastHour: number; trainers: T[] };
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -208,6 +208,17 @@ function Visits({ v }: { v: V | null }) {
         ))}
       </div>
       <p className="vnote">최근 30일 {sum(30)}명 · 누적 페이지 조회 {v.totalViews ?? 0}회</p>
+      {v.members && (
+        <>
+          <h3 style={{ marginTop: 18 }}>기존 회원 방문 <small>회원 확인한 기기 · 같은 기기는 하루 1명 · 12/12부터</small></h3>
+          <div className="stats">
+            <div className="stat"><small>오늘</small><b>{v.members.days[0] ?? 0}</b></div>
+            <div className="stat"><small>어제</small><b>{v.members.days[1] ?? 0}</b></div>
+            <div className="stat"><small>최근 7일</small><b>{v.members.days.slice(0, 7).reduce((a, b) => a + b, 0)}</b></div>
+            <div className="stat"><small>누적</small><b>{v.members.total}</b></div>
+          </div>
+        </>
+      )}
       {v.clicks && (
         <>
           <h3 style={{ marginTop: 18 }}>예약 버튼 누름 <small>네이버 예약으로 넘어간 횟수 (실제 예약 완료 수와는 다를 수 있어요)</small></h3>

@@ -60,6 +60,21 @@ export async function recordVisit(date: string, ip: string, ua: string) {
   await pipeline([["EVAL", VISIT_LUA, 6, `v:seen:${date}:${who}`, `v:pv:${date}`, "v:pv:total", `v:day:${date}`, "v:total", "v:since", date]]);
 }
 
+// 기존 회원(회원 확인한 기기) 방문은 따로 셈 (2026-12-12 대표). 같은 기기 하루 1명
+const MEMBER_LUA = `if redis.call('SET', KEYS[1], '1', 'NX', 'EX', 172800) then
+  redis.call('INCR', KEYS[2]); redis.call('EXPIRE', KEYS[2], 8640000); redis.call('INCR', KEYS[3])
+end
+return 1`;
+export async function recordMemberVisit(date: string, ip: string, ua: string) {
+  const who = crypto.createHash("sha256").update(`${date}|${ip}|${ua}`).digest("base64url").slice(0, 16);
+  await pipeline([["EVAL", MEMBER_LUA, 3, `m:seen:${date}:${who}`, `m:day:${date}`, "m:total"]]);
+}
+export async function readMemberVisits(dates: string[]) {
+  const res = await pipeline([...dates.map((d) => ["GET", `m:day:${d}`]), ["GET", "m:total"]]);
+  const n = (x: unknown) => Number(x ?? 0) || 0;
+  return { days: dates.map((_, i) => n(res[i])), total: n(res[dates.length]) };
+}
+
 export async function readVisits(dates: string[]) {
   const res = await pipeline([
     ...dates.flatMap((d) => [["GET", `v:day:${d}`], ["GET", `v:pv:${d}`]]),
