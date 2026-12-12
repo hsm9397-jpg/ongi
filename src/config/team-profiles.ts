@@ -16,7 +16,7 @@ export const PROFILES: Record<string, Profile> = {
           "MRT IASTM근막이완 교육과정 수료 ’19",
           "CES Korea 대한교정운동전문가협회 34기",
           "KT tape Instructor course ’20",
-          "Total gym 필라테스 Instructor ’20",
+          "TOTALGYM 필라테스 Instructor ’20",
           "現 온기PT&근막이완, 온기 근막이완 대표",
         ],
       },
