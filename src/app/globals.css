@@ -976,3 +976,6 @@ details.contra-first[open] .contra-more{display:none}
   /* FAQ: 2열 */
   .home .faq{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 }
+/* 2026-12-14 대표: 감사제 팝업 하단 안내 크게 + 회원 권유 */
+.ev-pop .ev-note{font-size:16.5px;font-weight:700;line-height:1.45;margin-top:6px}
+.ev-pop .ev-join{margin:0 0 4px;font-size:18px;font-weight:800;text-align:center;color:var(--brown,#5a3a24);letter-spacing:-.02em}

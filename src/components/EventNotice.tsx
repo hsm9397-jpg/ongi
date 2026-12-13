@@ -23,6 +23,8 @@ export default function EventNotice({ img, alt, until, banner }: { img: string; 
           <div className="ev-pop" role="dialog" aria-modal="true" aria-label={alt} onClick={(e) => e.stopPropagation()}>
             <img src={img} alt={alt} />
             {banner.note && <p className="ev-note">{banner.note}</p>}
+            {/* 2026-12-14 대표: 비회원에게 가입 권유 */}
+            {banner.note && <p className="ev-join">온기의 회원이 되어주세요.</p>}
             <button className="mp-forget" onClick={() => setOpen(false)}>닫기</button>
           </div>
         </div>

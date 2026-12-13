@@ -177,3 +177,8 @@ html:has(.city),body:has(.city){background:#f4efe7}
   .city .c-band-img{display:none}
   .city .c-hero>.c-logo{display:block}
 }
+@media (min-width:1000px){
+  /* 2026-12-14 대표: 감사제 배너가 버튼보다 넓게 튀어나옴 → 문구 묶음과 배너를 같은 폭·같은 시작선으로 */
+  .city .hero>.c-hero{justify-self:start;width:100%;max-width:520px}
+  .city .hero>.ev-banner{justify-self:start;width:100%;max-width:520px}
+}
