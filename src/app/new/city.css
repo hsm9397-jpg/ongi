@@ -6,9 +6,9 @@
   --bg:#f4efe7; --surface:#fffdf9; --line:#e8dfd2; --fg:#2b211a; --muted:#8a7868;
   --brown:#5a3a24; --terra:#b5573a; --terra-soft:#f5e3d8; --brown-soft:#f0e6d8; --off:#f4efe7; --gold:#a8865a;
   --blue:#8c6849; --blue-soft:#f1e7da; --mint:#b5573a;
-  --display:"Pretendard Variable","Pretendard","Noto Sans KR",system-ui,sans-serif;
-  --body:"Pretendard Variable","Pretendard","Noto Sans KR",system-ui,sans-serif;
-  --num:"Manrope","Pretendard Variable","Noto Sans KR",sans-serif;
+  --display:"Ongi Sans","Pretendard Variable","Pretendard","Noto Sans KR",system-ui,sans-serif;
+  --body:"Ongi Sans","Pretendard Variable","Pretendard","Noto Sans KR",system-ui,sans-serif;
+  --num:"Manrope","Ongi Sans","Pretendard Variable","Noto Sans KR",sans-serif;
   font-family:var(--body);color:var(--fg);
 }
 html:has(.city),body:has(.city){background:#f4efe7}
@@ -182,3 +182,7 @@ html:has(.city),body:has(.city){background:#f4efe7}
   .city .hero>.c-hero{justify-self:start;width:100%;max-width:520px}
   .city .hero>.ev-banner{justify-self:start;width:100%;max-width:520px}
 }
+
+/* 2026-12-14 대표: 폰 글꼴 설정 영향 줄이기 — 글꼴 파일을 사이트에 직접 두고 고유 이름(Ongi Sans)으로 지정, 모든 요소에 명시 */
+.city,.city *:not(i){font-family:var(--body)}
+.city .c-facts b,.city .stats3 b{font-family:var(--num)}
