@@ -74,8 +74,9 @@ export default function Home() {
             {/* 2026-12-15 전환율: 첫 화면에 첫 방문 가격을 바로 보이게 */}
             <div className="c-offer">
               <span className="c-offer-k">첫 방문 · 50분 1:1 근막이완 컨디셔닝</span>
-              <span className="c-offer-p"><s>110,000원</s><b>77,000원</b><em>30%</em></span>
+              <span className="c-offer-p"><b>77,000원</b><em>30% 혜택</em></span>
               <small>부가세 포함 · 운동복 제공 · 무료 주차</small>
+              <small>회원권 이용 시 회당 8.8만원부터 (10회권 기준)</small>
             </div>
             <div className="hero-cta">
               <a className="btn-primary" href="#trial">첫 방문 예약하기</a>
