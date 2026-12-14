@@ -14,7 +14,10 @@ export async function POST(req: Request) {
   if (!visitsReady() || BOT.test(ua)) return new NextResponse(null, { status: 204 });
   const ip = clientIp(req);
   if (tooMany(`visit:${ip}`, 60)) return new NextResponse(null, { status: 204 });
-  const body = (await req.json().catch(() => null)) as { href?: string; member?: boolean } | null;
+  const body = (await req.json().catch(() => null)) as { href?: string; member?: boolean; vid?: string } | null;
+  // 기기 번호가 있으면 그걸로, 없으면(예전 방식) IP+브라우저로 같은 사람 판별
+  const vid = typeof body?.vid === "string" && /^[a-z0-9]{8,40}$/.test(body.vid) ? body.vid : "";
+  const who = vid ? `d:${vid}` : ip;
   try {
     if (body?.href) {
       // 네이버 예약 버튼 클릭: 주소로 지점·종류를 찾는다
@@ -25,8 +28,8 @@ export async function POST(req: Request) {
       else if (pt) await recordClick(todayKst(), "pt", pt.id);
       return new NextResponse(null, { status: 204 });
     }
-    if (body?.member) await recordMemberVisit(todayKst(), ip, ua);
-    else await recordVisit(todayKst(), ip, ua);
+    if (body?.member) await recordMemberVisit(todayKst(), who, vid ? "" : ua);
+    else await recordVisit(todayKst(), who, vid ? "" : ua);
   } catch (e) {
     console.error("visit", e);
   }
