@@ -71,15 +71,8 @@ export default function Home() {
             <img className="c-logo" src="/logo-cream.png" alt="" aria-hidden width={480} height={353} />
             <h1 id="hero-logo" className="c-title">{HERO.slogan.split(", ").map((t, i, a) => <span key={t}>{t}{i < a.length - 1 ? "," : ""}{i < a.length - 1 && <br />}</span>)}</h1>
             <p className="lead">{HERO.lead}</p>
-            {/* 2026-12-15 전환율: 첫 화면에 첫 방문 가격을 바로 보이게 */}
-            <div className="c-offer">
-              <span className="c-offer-k">첫 방문 · 50분 1:1 근막이완 컨디셔닝</span>
-              <span className="c-offer-p"><b>77,000원</b><em>30% 혜택</em></span>
-              <small>부가세 포함 · 운동복 제공 · 무료 주차</small>
-              <small>회원권 이용 시 회당 8.8만원부터 (10회권 기준)</small>
-            </div>
             <div className="hero-cta">
-              <a className="btn-primary" href="#trial">첫 방문 예약하기</a>
+              <a className="btn-primary" href="#trial">첫 방문 30%혜택 예약하기</a>
               <a className="btn-primary btn-member" href="/member">온기 회원 전용 페이지</a>
             </div>
             <div className="c-facts">
