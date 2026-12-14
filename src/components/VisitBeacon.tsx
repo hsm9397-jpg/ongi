@@ -20,8 +20,31 @@ export default function VisitBeacon() {
         localStorage.setItem("ongi-vid", vid);
       }
     } catch {}
-    // 기존 회원은 '회원 방문'으로 따로 셈
-    fetch("/api/visit", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(member ? { member: true, vid } : { vid }) }).catch(() => {});
+    // 2026-12-14: 실제 사람만 센다. 인스타 앱의 미리 불러오기·봇은 화면에 안 보이거나 아무 조작이 없음
+    // → 화면이 보이는 상태에서 스크롤·터치·클릭·키 입력이 있거나, 6초 이상 보고 있을 때 1번만 보냄
+    let sent = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const send = () => {
+      if (sent || document.visibilityState !== "visible") return;
+      sent = true;
+      cleanup();
+      // 기존 회원은 '회원 방문'으로 따로 셈
+      fetch("/api/visit", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(member ? { member: true, vid } : { vid }) }).catch(() => {});
+    };
+    const evs = ["scroll", "touchstart", "pointerdown", "keydown"] as const;
+    const arm = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") timer = setTimeout(send, 6000);
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      evs.forEach((e) => window.removeEventListener(e, send));
+      document.removeEventListener("visibilitychange", arm);
+    };
+    evs.forEach((e) => window.addEventListener(e, send, { passive: true }));
+    document.addEventListener("visibilitychange", arm);
+    arm();
+    return cleanup;
   }, [path]);
   // 네이버 예약(체험·PT 상담) 버튼 누름을 센다
   useEffect(() => {
