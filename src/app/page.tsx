@@ -306,7 +306,7 @@ export default function Home() {
       </footer>
 
       <div className="dock">
-        <a className="dock-book" href="#trial">첫 방문 77,000원 예약</a>
+        <a className="dock-book" href="#trial">첫 방문 30%혜택 예약하기</a>
         <a className="dock-kakao" href={LINKS.kakao} target="_blank" rel="noopener noreferrer">카카오톡 문의</a>
       </div>
     </div>
