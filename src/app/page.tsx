@@ -5,7 +5,7 @@ import { BOOKING, BRANCHES, publicBranches } from "@/config/branches";
 import TeamGrid from "@/components/TeamGrid";
 import FaqAnswer from "@/components/FaqAnswer";
 import MethodVideo from "@/components/MethodVideo";
-import { BRANCH_CARDS, FAQ, FOOTER, GUIDE, HERO, JOURNEY, LINKS, METHOD, PRICING, SITE_URL, STORY, TEAM, TEAM_PROMISE } from "@/config/site";
+import { BRANCH_CARDS, FAQ, FOOTER, GUIDE, HERO, JOURNEY, LINKS, METHOD, PRICING, SITE_URL, STORY, TEAM, TEAM_PROMISE, FOR_WHO } from "@/config/site";
 import BookingFlow from "@/components/BookingFlow";
 import BranchHead from "@/components/BranchHead";
 import { mapSrc } from "@/lib/map";
@@ -82,6 +82,27 @@ export default function Home() {
             </div>
           </div>
         </header>
+
+        {/* 2026-12-15 대표: 누가 받아야 하는지 · 어떤 변화를 느끼는지 */}
+        <section id="for-you" className="sec">
+          <h2>{FOR_WHO.title}</h2>
+          <ul className="fw-list">
+            {FOR_WHO.items.map((x) => (
+              <li key={x.t}><span className="fw-ic" aria-hidden>{x.icon}</span><div><b>{x.t}</b><span>{x.d}</span></div></li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="changes" className="sec">
+          <h2>{FOR_WHO.changesTitle}</h2>
+          <div className="fw-changes">
+            {FOR_WHO.changes.map((x, i) => (
+              <div key={x.t}><em>{String(i + 1).padStart(2, "0")}</em><b>“{x.t}”</b><span>{x.d}</span></div>
+            ))}
+          </div>
+          <p className="disclaimer">{FOR_WHO.note}</p>
+          <a className="btn-primary fw-cta" href="#trial">첫 방문 30%혜택 예약하기</a>
+        </section>
 
         {/* 온기 이야기 */}
         <section id="about" className="sec">
