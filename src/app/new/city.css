@@ -38,6 +38,13 @@ html:has(.city),body:has(.city){background:#f4efe7}
 .city .hero-cta{display:grid;grid-template-columns:1fr;gap:10px;max-width:460px;margin:6px 0 0;width:100%}
 .city .hero-cta .btn-primary{min-height:56px;border-radius:16px;font-size:16px;font-weight:700;background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(90,58,36,.22)}
 .city .hero-cta .btn-member{background:var(--surface);color:var(--fg);border:1px solid var(--line);box-shadow:none}
+.city .c-offer{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 18px;max-width:460px;width:100%;box-sizing:border-box}
+.city .c-offer-k{font-size:13.5px;font-weight:700;color:var(--fg)}
+.city .c-offer-p{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.city .c-offer-p s{font-size:14px;color:var(--muted)}
+.city .c-offer-p b{font:800 28px/1.15 var(--num);letter-spacing:-.02em;color:var(--blue)}
+.city .c-offer-p em{font-style:normal;font-size:13px;font-weight:800;color:#fff;background:var(--mint);border-radius:999px;padding:3px 9px}
+.city .c-offer small{font-size:12.5px;color:var(--muted);letter-spacing:0}
 .city .c-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:460px}
 .city .c-facts div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .city .c-facts b{font:800 22px/1.1 var(--num);letter-spacing:-.02em;color:var(--blue)}
@@ -147,7 +154,7 @@ html:has(.city),body:has(.city){background:#f4efe7}
   .city .c-video{grid-row:1/span 2!important;align-self:center}
   .city .c-hero{grid-row:1;align-self:end}
   .city .hero>.ev-banner{grid-column:1;grid-row:2;align-self:start;justify-self:start;width:100%;max-width:520px;margin:0}
-  .city .hero-cta,.city .c-facts{max-width:520px}
+  .city .hero-cta,.city .c-facts,.city .c-offer{max-width:520px}
 }
 .city .c-logo{display:block;width:clamp(120px,32vw,170px);height:auto;margin:0 0 4px}
 /* 2026-12-12 대표: 상단 로고가 구겨지지 않게 — 투명 로고 한 개, 메뉴는 한 줄 가로 스크롤 */
@@ -159,7 +166,9 @@ html:has(.city),body:has(.city){background:#f4efe7}
   .city .c-hero{align-items:center;text-align:center}
   .city .c-logo{margin:0 auto 4px}
   .city .hero .lead{margin:0 auto}
-  .city .hero-cta,.city .c-facts{margin-left:auto;margin-right:auto;width:100%}
+  .city .hero-cta,.city .c-facts,.city .c-offer{margin-left:auto;margin-right:auto;width:100%}
+  .city .c-offer{align-items:center}
+  .city .c-offer-p{justify-content:center}
   .city .c-facts div{align-items:center}
 }
 /* 2026-12-12 대표: 로고 바탕만 밝게 튀지 않게 좌우 꽉 찬 밝은 띠, 상단 로고는 둥근 모서리 */
