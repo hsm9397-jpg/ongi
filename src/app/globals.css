@@ -7,7 +7,7 @@
   color-scheme:only light;
 }
 /* 항상 밝은 화면 (삼성 인터넷·크롬 자동 다크모드에서도 색이 뒤집히지 않게) */
-html{color-scheme:only light;background:var(--bg)}
+html{color-scheme:only light;background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;

@@ -242,3 +242,10 @@ html:has(.city),body:has(.city){background:#f4efe7}
 }
 .city .care-card:nth-child(2) img{object-position:50% 72%}
 .city .care-card:nth-child(3) img{object-fit:contain;background:#ece3d6}
+/* 2026-12-16 대표: 숫자 카드 줄바꿈·정렬 — 숫자는 한 줄, 설명은 그 아래 같은 위치에서 시작 */
+.city .stats3 div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;padding:18px 20px}
+.city .stats3 b{white-space:nowrap;font-size:26px}
+.city .stats3 span{font-size:15px;line-height:1.5;color:var(--muted)}
+/* 2026-12-16 대표: 하단 버튼 두 개 글자 크기·정렬 통일, 한 줄 가운데 */
+.city .dock a{font-size:clamp(13px,3.7vw,16px)!important;font-weight:800;white-space:nowrap;text-align:center;justify-content:center;letter-spacing:-.03em;padding:0 10px;line-height:1.2}
+.city .journey .j-lead{white-space:pre-line}
