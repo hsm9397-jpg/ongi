@@ -83,27 +83,6 @@ export default function Home() {
           </div>
         </header>
 
-        {/* 2026-12-15 대표: 누가 받아야 하는지 · 어떤 변화를 느끼는지 */}
-        <section id="for-you" className="sec">
-          <h2>{FOR_WHO.title}</h2>
-          <ul className="fw-list">
-            {FOR_WHO.items.map((x) => (
-              <li key={x.t}><span className="fw-ic" aria-hidden>{x.icon}</span><div><b>{x.t}</b><span>{x.d}</span></div></li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="changes" className="sec">
-          <h2>{FOR_WHO.changesTitle}</h2>
-          <div className="fw-changes">
-            {FOR_WHO.changes.map((x, i) => (
-              <div key={x.t}><em>{String(i + 1).padStart(2, "0")}</em><b>“{x.t}”</b><span>{x.d}</span></div>
-            ))}
-          </div>
-          <p className="disclaimer">{FOR_WHO.note}</p>
-          <a className="btn-primary fw-cta" href="#trial">첫 방문 30%혜택 예약하기</a>
-        </section>
-
         {/* 온기 이야기 */}
         <section id="about" className="sec">
           <h2>{STORY.title}</h2>
@@ -143,6 +122,27 @@ export default function Home() {
             <figcaption>현승민 온기 근막이완 대표 인터뷰</figcaption>
           </figure>
           <img className="j-steps4 why4-main" src="/journey/why4.webp" width={1086} height={1448} alt="근막이완과 움직임을 위한 4단계. 1. 근막은 몸을 잇는 연결망: 근육과 여러 조직을 감싸고 연결하며 힘을 전달하는 역할을 합니다. 2. 오래 같은 자세로 일하면 움직임이 줄고 뻣뻣함과 불편함이 쌓일 수 있어요. 3. 이완으로 움직임을 준비해요: 몸 상태에 맞춘 도구 자극으로 편안한 움직임을 돕습니다. 4. 근막이완 후 스트레칭과 운동을 해요: 필요한 움직임과 근력을 기르고 일상에서도 자주 움직여요." loading="lazy" />
+        </section>
+
+        {/* 2026-12-15 대표: 누가 받아야 하는지 · 어떤 변화를 느끼는지 */}
+        <section id="for-you" className="sec">
+          <h2>{FOR_WHO.title}</h2>
+          <ul className="fw-list">
+            {FOR_WHO.items.map((x) => (
+              <li key={x.t}><span className="fw-ic" aria-hidden>{x.icon}</span><div><b>{x.t}</b><span>{x.d}</span></div></li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="changes" className="sec">
+          <h2>{FOR_WHO.changesTitle}</h2>
+          <div className="fw-changes">
+            {FOR_WHO.changes.map((x, i) => (
+              <div key={x.t}><em>{String(i + 1).padStart(2, "0")}</em><b>“{x.t}”</b><span>{x.d}</span></div>
+            ))}
+          </div>
+          <p className="disclaimer">{FOR_WHO.note}</p>
+          <a className="btn-primary fw-cta" href="#trial">첫 방문 30%혜택 예약하기</a>
         </section>
 
         {/* 첫 방문부터 이후까지 */}
