@@ -202,10 +202,9 @@ export default function Home() {
             <summary>
               <span className="care-k">PREMIUM CARE</span>
               <span className="care-t">{CARE_ENV.title}</span>
-              <span className="care-chips">{CARE_ENV.items.map((x) => <i key={x.tag}>{x.tag}</i>)}</span>
+              <span className="care-sub">{CARE_ENV.sub}</span>
               <span className="care-more">자세히 보기</span>
             </summary>
-            <p className="care-sub">{CARE_ENV.sub}</p>
             <div className="care-grid">
               {CARE_ENV.items.map((x, i) => (
                 <div key={x.t} className="care-card">
