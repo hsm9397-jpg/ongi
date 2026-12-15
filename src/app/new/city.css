@@ -214,3 +214,32 @@ html:has(.city),body:has(.city){background:#f4efe7}
   .city .fw-changes{grid-template-columns:repeat(4,1fr)}
 }
 @media (max-width:999px){.city .fw-cta{align-self:stretch;justify-content:center}}
+
+/* 2026-12-15 케어 환경 (접기) */
+.city .care{background:#ead9c3;border-color:#dcc5a8;padding:0}
+.city .care-box>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:26px 22px}
+.city .care-box>summary::-webkit-details-marker{display:none}
+.city .care-k{font:800 12px/1 var(--num);letter-spacing:.18em;color:var(--mint)}
+.city .care-t{font-family:var(--display);font-size:clamp(24px,6vw,34px);font-weight:800;letter-spacing:-.04em;color:#2f241c}
+.city .care-chips{display:flex;flex-wrap:wrap;gap:6px}
+.city .care-chips i{font-style:normal;font-size:13px;font-weight:700;color:#6b4e37;background:rgba(255,253,249,.6);border:1px solid #cdb08d;border-radius:999px;padding:6px 11px}
+.city .care-more{margin-top:4px;font-size:14px;font-weight:700;color:var(--blue)}
+.city .care-more::after{content:" ▾"}
+.city .care-box[open] .care-more::after{content:" ▴"}
+.city .care-box[open] .care-more{font-size:0}
+.city .care-box[open] .care-more::before{content:"접기";font-size:14px}
+.city .care-sub{margin:0;padding:0 22px;color:#5a4635!important;font-size:15px}
+.city .care-grid{display:grid;gap:12px;padding:16px 16px 20px}
+.city .care-card{background:#fffdf9;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.city .care-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.city .care-card div{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
+.city .care-card em{font-style:normal;font:800 13px/1 var(--num);color:var(--mint)}
+.city .care-card b{font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
+.city .care-card span{font-size:14.5px;line-height:1.65;color:#3b2e24}
+@media (min-width:1000px){
+  .city .care-box>summary{padding:40px 48px 30px}
+  .city .care-sub{padding:0 48px}
+  .city .care-grid{grid-template-columns:repeat(3,1fr);padding:20px 48px 44px;gap:16px}
+}
+.city .care-card:nth-child(2) img{object-position:50% 72%}
+.city .care-card:nth-child(3) img{object-fit:contain;background:#ece3d6}

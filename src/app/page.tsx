@@ -5,7 +5,7 @@ import { BOOKING, BRANCHES, publicBranches } from "@/config/branches";
 import TeamGrid from "@/components/TeamGrid";
 import FaqAnswer from "@/components/FaqAnswer";
 import MethodVideo from "@/components/MethodVideo";
-import { BRANCH_CARDS, FAQ, FOOTER, GUIDE, HERO, JOURNEY, LINKS, METHOD, PRICING, SITE_URL, STORY, TEAM, TEAM_PROMISE, FOR_WHO } from "@/config/site";
+import { BRANCH_CARDS, FAQ, FOOTER, GUIDE, HERO, JOURNEY, LINKS, METHOD, PRICING, SITE_URL, STORY, TEAM, TEAM_PROMISE, FOR_WHO, CARE_ENV } from "@/config/site";
 import BookingFlow from "@/components/BookingFlow";
 import BranchHead from "@/components/BranchHead";
 import { mapSrc } from "@/lib/map";
@@ -194,6 +194,27 @@ export default function Home() {
           <Reviews />
           <p className="rv-hint">옆으로 넘겨서 더 보기 →</p>
           <a className="btn-ghost rv-more" href={LINKS.naverReview} target="_blank" rel="noopener noreferrer">네이버 리뷰 더 보기</a>
+        </section>
+
+        {/* 2026-12-15 대표: 케어 환경(프리미엄) — 페이지가 길어지지 않게 접어 둠 */}
+        <section id="care" className="sec care">
+          <details className="care-box">
+            <summary>
+              <span className="care-k">PREMIUM CARE</span>
+              <span className="care-t">{CARE_ENV.title}</span>
+              <span className="care-chips">{CARE_ENV.items.map((x) => <i key={x.tag}>{x.tag}</i>)}</span>
+              <span className="care-more">자세히 보기</span>
+            </summary>
+            <p className="care-sub">{CARE_ENV.sub}</p>
+            <div className="care-grid">
+              {CARE_ENV.items.map((x, i) => (
+                <div key={x.t} className="care-card">
+                  <img src={x.photo} alt={x.tag} loading="lazy" />
+                  <div><em>{String(i + 1).padStart(2, "0")}</em><b>{x.t}</b><span>{x.d}</span></div>
+                </div>
+              ))}
+            </div>
+          </details>
         </section>
 
         {/* 지점 */}
