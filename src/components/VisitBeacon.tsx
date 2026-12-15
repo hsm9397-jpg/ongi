@@ -21,7 +21,7 @@ export default function VisitBeacon() {
       }
     } catch {}
     // 2026-12-14: 실제 사람만 센다. 인스타 앱의 미리 불러오기·봇은 화면에 안 보이거나 아무 조작이 없음
-    // → 화면이 보이는 상태에서 스크롤·터치·클릭·키 입력이 있거나, 6초 이상 보고 있을 때 1번만 보냄
+    // → 화면이 보이는 상태가 되면 1번만 보냄 (2026-12-15부터 6초 대기 없음)
     let sent = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const send = () => {
@@ -34,7 +34,8 @@ export default function VisitBeacon() {
     const evs = ["scroll", "touchstart", "pointerdown", "keydown"] as const;
     const arm = () => {
       clearTimeout(timer);
-      if (document.visibilityState === "visible") timer = setTimeout(send, 6000);
+      // 2026-12-15 대표: 6초 조건 빼고, 화면에 보이는 순간 바로 셈 (미리 불러오기처럼 안 보이는 경우만 제외)
+      if (document.visibilityState === "visible") send();
     };
     const cleanup = () => {
       clearTimeout(timer);
