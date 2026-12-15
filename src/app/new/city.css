@@ -228,7 +228,7 @@ html:has(.city),body:has(.city){background:#f4efe7}
 .city .care-box[open] .care-more::after{content:" ▴"}
 .city .care-box[open] .care-more{font-size:0}
 .city .care-box[open] .care-more::before{content:"접기";font-size:14px}
-.city .care-sub{margin:0;padding:0 22px;color:#5a4635!important;font-size:15px}
+.city .care-sub{margin:0;padding:0 22px;color:#3b2e24!important;font-size:clamp(17px,4.4vw,20px);font-weight:700;letter-spacing:-.02em}
 .city .care-grid{display:grid;gap:12px;padding:16px 16px 20px}
 .city .care-card{background:#fffdf9;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
 .city .care-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
