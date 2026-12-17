@@ -65,13 +65,22 @@ export function TermsPopup({ onClosed }: { onClosed: () => void }) {
 
 export function TermsDialog({ onClose, closing, first }: { onClose: () => void; closing?: boolean; first?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // 2026-12-17 대표: 첫 팝업은 '읽었어요' 체크해야만 닫힘 (바깥 눌러도 안 닫힘)
+  const [agreed, setAgreed] = useState(false);
   useEffect(() => { ref.current?.scrollTo(0, 0); }, []);
+  const canClose = !first || agreed;
   return (
-    <div className={`pop-bg terms-bg${closing ? " out" : ""}`} onClick={onClose}>
+    <div className={`pop-bg terms-bg${closing ? " out" : ""}`} onClick={first ? undefined : onClose}>
       <div className={`terms-pop${closing ? " out" : ""}`} role="dialog" aria-modal="true" aria-label="이용 약관" onClick={(e) => e.stopPropagation()}>
         <h3>📋 이용 약관 <small>(필독사항)</small></h3>
         <div className="terms-scroll" ref={ref}><TermsBody /></div>
-        <button className="primary" onClick={onClose}>{first ? "확인했어요" : "닫기"}</button>
+        {first && (
+          <label className="terms-agree">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <span>이용 약관을 모두 읽고 확인했습니다.</span>
+          </label>
+        )}
+        <button className="primary" onClick={canClose ? onClose : undefined} disabled={!canClose}>{first ? "확인했어요" : "닫기"}</button>
         {first && <p className="terms-hint">약관은 언제든 회원 페이지의 &lsquo;이용 약관&rsquo; 버튼에서 다시 볼 수 있어요.</p>}
       </div>
     </div>
