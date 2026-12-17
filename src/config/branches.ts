@@ -82,6 +82,8 @@ export const HOLIDAYS = new Set([
 export function trainerHoursOn(b: Branch, t: Trainer, date: string): number[] {
   // 2026-12-17 대표: 공휴일은 전 지점·전 선생님 기본 휴무 (오픈 일정으로만 예외)
   if (HOLIDAYS.has(date)) return [];
+  // 2026-12-17 대표: 일요일도 전 지점 기본 휴무 (오픈 일정으로만 예외)
+  if (new Date(`${date}T00:00:00Z`).getUTCDay() === 0) return [];
   const base = !t.week ? hoursOf(b) : (() => {
     const w = t.week[new Date(`${date}T00:00:00Z`).getUTCDay()];
     return w ? Array.from({ length: w[1] - w[0] + 1 }, (_, i) => w[0] + i) : [];
