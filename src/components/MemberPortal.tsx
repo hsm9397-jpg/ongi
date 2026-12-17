@@ -104,7 +104,7 @@ export default function MemberPortal({ groups, kakao, booking, notices }: { grou
   // 약관 팝업은 본인 확인 뒤 회원 화면에서 처음 한 번만 (만료 회원 제외)
   const termsUi = (
     <>
-      {!expired && <TermsPopup onClosed={() => setLand(true)} />}
+      {!expired && <TermsPopup onClosed={() => setLand(true)} token={me?.token} />}
       {terms && <TermsDialog onClose={() => setTerms(false)} />}
     </>
   );

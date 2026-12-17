@@ -46,7 +46,7 @@ export function TermsBody() {
 const SEEN = "ongi-terms-agree-20261217";
 
 /** 회원 페이지: 처음 한 번 약관 팝업 → 닫으면 '이용 약관' 버튼으로 날아가 앉는 효과 */
-export function TermsPopup({ onClosed }: { onClosed: () => void }) {
+export function TermsPopup({ onClosed, token }: { onClosed: () => void; token?: string }) {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   useEffect(() => {
@@ -56,6 +56,8 @@ export function TermsPopup({ onClosed }: { onClosed: () => void }) {
   }, []);
   function close() {
     try { localStorage.setItem(SEEN, "1"); } catch {}
+    // 2026-12-17 대표: 동의 사실을 서버에 남김 (직원 화면 '약관 동의'에서 확인)
+    if (token) fetch("/api/members/terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }), keepalive: true }).catch(() => {});
     setClosing(true);
     setTimeout(() => { setOpen(false); setClosing(false); onClosed(); }, 450);
   }

@@ -26,7 +26,7 @@ export default function StaffBoard() {
   const [authed, setAuthed] = useState(false);
   const [date, setDate] = useState(kstToday());
   const [filter, setFilter] = useState("all");
-  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions">("main");
+  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions" | "terms">("main");
   const [data, setData] = useState<B[] | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,16 +83,19 @@ export default function StaffBoard() {
 
   return (
     <>
-      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : "지점 스케줄"}</h1></div>
+      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의" : "지점 스케줄"}</h1></div>
       <nav className="staff-tabs" aria-label="직원 화면 메뉴">
         <button aria-pressed={tab === "main"} onClick={() => setTab("main")}>예약 현황 · 알림톡</button>
         <button aria-pressed={tab === "insight"} onClick={() => setTab("insight")}>인사이트</button>
         <button aria-pressed={tab === "board"} onClick={() => setTab("board")}>게시판</button>
         <button aria-pressed={tab === "voc"} onClick={() => setTab("voc")}>고객의 소리</button>
         <button aria-pressed={tab === "sessions"} onClick={() => setTab("sessions")}>회차 점검</button>
+        <button aria-pressed={tab === "terms"} onClick={() => setTab("terms")}>약관 동의</button>
       </nav>
       {tab === "board" ? (
         <StaffPosts staffKey={key} />
+      ) : tab === "terms" ? (
+        <TermsAgree staffKey={key} />
       ) : tab === "sessions" ? (
         <SessionCheck staffKey={key} />
       ) : tab === "voc" ? (
@@ -556,6 +559,46 @@ function VocBoard({ staffKey }: { staffKey: string }) {
           </ul>
         </>
       )}
+    </>
+  );
+}
+
+// ---- 약관 동의 기록 (2026-12-17 대표) ----
+type AgreeRes = { version: string; agreed: { name: string; trainer: string; at: string }[]; pending: { name: string; trainer: string }[]; total: number };
+function TermsAgree({ staffKey }: { staffKey: string }) {
+  const [res, setRes] = useState<AgreeRes | null>(null);
+  const [err, setErr] = useState("");
+  const [show, setShow] = useState<"agreed" | "pending">("agreed");
+  useEffect(() => {
+    fetch("/api/staff/terms", { headers: { "x-staff-key": staffKey } })
+      .then((r) => r.json())
+      .then((j) => (j.error ? setErr(j.error) : setRes(j)))
+      .catch(() => setErr("동의 기록을 불러오지 못했어요."));
+  }, [staffKey]);
+  const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", year: "2-digit", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const rows = res ? (show === "agreed" ? res.agreed : res.pending) : [];
+  const trainers = [...new Set(rows.map((x) => x.trainer))];
+  return (
+    <>
+      <p className="vnote">회원 페이지 첫 약관 팝업에서 <b>&ldquo;이용 약관을 모두 읽고 확인했습니다&rdquo;</b>에 체크하고 닫은 기록이에요 (2026-12-17부터, 처음 동의한 시각).</p>
+      {err && <div className="err">{err}</div>}
+      {res && (
+        <div className="toolbar">
+          <button className="btn-ghost" aria-pressed={show === "agreed"} onClick={() => setShow("agreed")}>동의 {res.agreed.length}명</button>
+          <button className="btn-ghost" aria-pressed={show === "pending"} onClick={() => setShow("pending")}>아직 안 함 {res.pending.length}명</button>
+        </div>
+      )}
+      {res && !rows.length && <p className="vnote">{show === "agreed" ? "아직 동의 기록이 없어요." : "모든 유효 회원이 동의했어요. 👍"}</p>}
+      {trainers.map((t) => (
+        <div key={t} className="branch visits">
+          <h3>{t} <small>{rows.filter((x) => x.trainer === t).length}명</small></h3>
+          <ul className="sc-list">
+            {rows.filter((x) => x.trainer === t).map((x, i) => (
+              <li key={x.name + i}><b>{x.name}</b>{"at" in x && <small>{fmt((x as { at: string }).at)}</small>}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </>
   );
 }
