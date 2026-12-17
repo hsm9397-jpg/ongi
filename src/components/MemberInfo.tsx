@@ -46,7 +46,7 @@ export default function MemberInfo({ token }: { token: string }) {
         try { seen = !!localStorage.getItem(key); } catch {}
         if (seen) return;
         // 약관 첫 팝업이 떠 있으면 그게 닫힌 다음에 띄운다
-        const ready = () => { try { return !!localStorage.getItem("ongi-terms-seen"); } catch { return true; } };
+        const ready = () => { try { return !!localStorage.getItem("ongi-terms-agree-20261217"); } catch { return true; } };
         const show = () => { try { localStorage.setItem(key, "1"); } catch {} setLastPop(true); };
         if (ready()) show();
         else timer = setInterval(() => { if (ready()) { clearInterval(timer); setTimeout(show, 900); } }, 400);

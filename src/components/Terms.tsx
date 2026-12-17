@@ -43,7 +43,7 @@ export function TermsBody() {
   );
 }
 
-const SEEN = "ongi-terms-seen";
+const SEEN = "ongi-terms-agree-20261217";
 
 /** 회원 페이지: 처음 한 번 약관 팝업 → 닫으면 '이용 약관' 버튼으로 날아가 앉는 효과 */
 export function TermsPopup({ onClosed }: { onClosed: () => void }) {

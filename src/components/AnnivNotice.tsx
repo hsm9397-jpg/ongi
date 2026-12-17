@@ -129,7 +129,7 @@ function NoticeUpdated() {
     try { seen = !!localStorage.getItem(UPDATED_KEY); } catch { seen = true; }
     if (seen) return;
     const ready = () => {
-      try { if (!localStorage.getItem("ongi-terms-seen")) return false; } catch {}
+      try { if (!localStorage.getItem("ongi-terms-agree-20261217")) return false; } catch {}
       return !document.querySelector(".pop-bg");
     };
     const show = () => { try { localStorage.setItem(UPDATED_KEY, "1"); } catch {} setOpen(true); };
