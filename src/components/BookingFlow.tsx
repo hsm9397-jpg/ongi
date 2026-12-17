@@ -402,15 +402,25 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
       if (h === "my") setManage(true);
       else if (h === "trial" || h === "member" || h === "pt") switchKind(h);
       else return;
-      // 체험은 바로 '1 · 지점' 선택 위치로 (화면이 그려진 뒤에)
+      // 2026-12-17 대표: 첫 방문 버튼은 '예약하기' 제목이 정확히 보이게 #book 맨 위로.
+      // 부드럽게 내려가면 지나가며 늦게 뜨는 사진 때문에 자리가 밀리므로 바로 이동한 뒤, 사진이 뜨면서 밀리면 몇 번 다시 맞춘다
       if (h === "trial") {
-        const go = (behavior: ScrollBehavior) => document.getElementById("trial-branch")?.scrollIntoView({ behavior, block: "start" });
-        setTimeout(() => go("smooth"), 60);
-        // 위쪽 사진이 늦게 뜨며 자리가 밀리면 한 번 더 맞춘다
-        setTimeout(() => {
-          const t = document.getElementById("trial-branch")?.getBoundingClientRect().top ?? 0;
-          if (Math.abs(t - 84) > 40) go("smooth");
-        }, 1200);
+        const el = () => document.getElementById("book");
+        const go = () => el()?.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start" });
+        let userMoved = false;
+        const stop = () => { userMoved = true; };
+        window.addEventListener("wheel", stop, { once: true, passive: true });
+        window.addEventListener("touchstart", stop, { once: true, passive: true });
+        setTimeout(go, 30);
+        for (const ms of [250, 600, 1000, 1600, 2500]) {
+          setTimeout(() => {
+            if (userMoved) return;
+            const t = el()?.getBoundingClientRect().top ?? 0;
+            const want = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+            if (Math.abs(t - want) > 8) go();
+          }, ms);
+        }
+        setTimeout(() => { window.removeEventListener("wheel", stop); window.removeEventListener("touchstart", stop); }, 2600);
       }
       else document.getElementById("book")?.scrollIntoView({ behavior: "smooth" });
       // 기존 회원 예약: 회원 페이지에서 이미 확인한 폰이면 바로 담당 선생님 단계로, 아니면 뒷 4자리 칸에 커서
