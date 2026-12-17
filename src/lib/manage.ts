@@ -58,7 +58,8 @@ export function canMemberChange(start: Date, now = new Date()) {
 }
 
 /** 오늘 이미 한 번 시간을 바꾼 예약인지 (바꿀 때 새 일정에 chgDate를 남김) */
-export const changedToday = (e: CalEvent, now = new Date()) => e.props?.chgDate === todayKst(now);
+// 2026-12-17 대표: 하루 1번 변경 제한 없앰 (다른 규칙은 유지). 다시 켜려면 아래 줄의 false를 지울 것
+export const changedToday = (e: CalEvent, now = new Date()) => false && e.props?.chgDate === todayKst(now);
 
 export const CONTACT_TRAINER = "담당 선생님께 문의해 주세요.";
 
