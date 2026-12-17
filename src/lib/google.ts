@@ -79,10 +79,13 @@ export async function listEvents(
     });
     for (const e of res.data.items ?? []) {
       if (e.status === "cancelled") continue;
-      const allDay = !!e.start?.date;
-      const start = new Date(allDay ? `${e.start!.date}T00:00:00+09:00` : e.start!.dateTime!);
-      const end = new Date(allDay ? `${e.end!.date}T00:00:00+09:00` : e.end!.dateTime!);
       const summary = e.summary ?? "";
+      // 2026-12-17: 제목이 '오프'·'휴무'뿐인 시간 일정(예: 0~1시 '오프')도 그날 종일 휴무로 본다 (김나영 12/25 사례)
+      const offOnly = !e.start?.date && /^\s*(휴무|휴가|오프|off)\s*$/i.test(summary) && !!e.start?.dateTime;
+      const allDay = !!e.start?.date || offOnly;
+      const offDay = offOnly ? new Date(new Date(e.start!.dateTime!).getTime() + 9 * 3600e3).toISOString().slice(0, 10) : "";
+      const start = new Date(offOnly ? `${offDay}T00:00:00+09:00` : e.start?.date ? `${e.start!.date}T00:00:00+09:00` : e.start!.dateTime!);
+      const end = offOnly ? new Date(start.getTime() + 24 * 3600e3) : new Date(e.end?.date ? `${e.end!.date}T00:00:00+09:00` : e.end!.dateTime!);
       const dayOff = BOOKING.dayOffKeywords.some((k) => summary.toLowerCase().includes(k.toLowerCase())); // Off·OFF·off 모두 (2026-12-10)
       const open = isOpenTitle(summary) && !allDay;
       out.push({

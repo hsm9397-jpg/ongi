@@ -80,7 +80,8 @@ export const HOLIDAYS = new Set([
 
 /** 이 선생님이 그날('YYYY-MM-DD') 예약을 받는 시작 시각들 */
 export function trainerHoursOn(b: Branch, t: Trainer, date: string): number[] {
-  if (t.holidaysOff && HOLIDAYS.has(date)) return [];
+  // 2026-12-17 대표: 공휴일은 전 지점·전 선생님 기본 휴무 (오픈 일정으로만 예외)
+  if (HOLIDAYS.has(date)) return [];
   const base = !t.week ? hoursOf(b) : (() => {
     const w = t.week[new Date(`${date}T00:00:00Z`).getUTCDay()];
     return w ? Array.from({ length: w[1] - w[0] + 1 }, (_, i) => w[0] + i) : [];
