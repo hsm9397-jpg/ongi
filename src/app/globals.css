@@ -478,10 +478,12 @@ a.primary.pt-book { display: block; text-align: center; margin-top: 14px; text-d
 
 /* 고객 후기 */
 .rv-lead{color:var(--muted);font-size:14px}
-.rv-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.rv-track{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .rv-card{flex:0 0 min(78%,340px);scroll-snap-align:start;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px}
 .rv-q{font-family:var(--display);font-size:40px;line-height:.6;color:var(--gold);height:18px}
-.rv-card blockquote{margin:0;font-size:14.5px;line-height:1.75;color:var(--fg);flex:1}
+.rv-card blockquote{margin:0;font-size:14.5px;line-height:1.75;color:var(--fg);word-break:keep-all}
+.rv-card blockquote.rv-clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.rv-toggle{align-self:flex-start;background:none;border:0;padding:0;margin-top:-4px;color:var(--brown);font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .rv-card figcaption{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
 .rv-card figcaption b{color:var(--brown)}
 .rv-card figcaption span{color:var(--muted);font-size:12.5px}
