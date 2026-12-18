@@ -193,7 +193,7 @@ export const BRANCHES: Branch[] = [
     mapQuery: "서울 강남구 선릉로86길 31",
     lat: 37.504162,
     lng: 127.052109,
-    naverTrial: "https://m.booking.naver.com/booking/13/bizes/1759220/items/8143892",
+    naverTrial: "https://booking.naver.com/booking/5/bizes/1804650", // 2026-12-18 대표: 날짜선택형 새 예약 (이전 bizes/1759220/items/8143892)
     name: "선릉점",
     short: "선릉점",
     beds: 3,
