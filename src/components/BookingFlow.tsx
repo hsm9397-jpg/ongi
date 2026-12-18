@@ -138,7 +138,7 @@ function ManageBookings() {
         <div className="pop-bg" onClick={() => setContactPop(false)}>
           <div className="pop wait" role="dialog" aria-modal="true" aria-label="변경 안내" onClick={(e) => e.stopPropagation()}>
             <h3>담당 선생님께 문의해 주세요</h3>
-            <p>기존 회원 예약은 예약 2시간 전까지, 같은 날 한 번만 직접 변경할 수 있어요.</p>
+            <p>기존 회원 예약은 예약 2시간 전까지 직접 변경할 수 있어요.</p>
             <a className="kakao" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer">카카오톡으로 문의하기</a>
             <button className="mp-forget" onClick={() => setContactPop(false)}>닫기</button>
           </div>
@@ -323,6 +323,8 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
   const [booked, setBooked] = useState<Done[]>([]);
   const [reload, setReload] = useState(0);
   const [expiredPop, setExpiredPop] = useState(false);
+  // 2026-12-18 대표: 잔여 1회(마지막 회차) 회원이 예약하면 예약 직후 회원에게 안내
+  const [lastPop, setLastPop] = useState(false);
   const [waitPop, setWaitPop] = useState<PubBranch | null>(null);
   const [closedPop, setClosedPop] = useState(false);
 
@@ -557,6 +559,7 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
       if (kind === "member") {
         // 확정 → 날짜 선택으로 돌아옴 (회원 확인·선생님 선택은 그대로)
         setBooked((b) => [...b, r.booking]);
+        if (left && left.remaining <= 1) setLastPop(true);
         setHour(null);
         setReload((n) => n + 1);
       } else {
@@ -637,6 +640,16 @@ export default function BookingFlow(props: { branches: PubBranch[]; trialPrice: 
               </a>
             ))}
             <button className="mp-forget" onClick={() => setWaitPop(null)}>닫기</button>
+          </div>
+        </div>
+      )}
+      {lastPop && (
+        <div className="pop-bg" role="dialog" aria-modal="true" aria-labelledby="last-title" onClick={() => setLastPop(false)}>
+          <div className="pop" onClick={(e) => e.stopPropagation()}>
+            <h3 id="last-title">이번 예약이 마지막 회차예요</h3>
+            <p>예약이 확정됐어요. 회원님의 회원권은 이번 예약으로 모두 사용돼요.<br />다음 예약을 이어 가시려면 재등록을 미리 담당 선생님께 문의해 주세요.</p>
+            <a className="kakao" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer">카카오톡으로 재등록 문의</a>
+            <button className="ghost" onClick={() => setLastPop(false)}>확인</button>
           </div>
         </div>
       )}
