@@ -201,7 +201,7 @@ export const BRANCHES: Branch[] = [
     trainers: [
       // 송효재 (2026-11-10 대표, 시작 기준): 월화수금 10~20시, 목 10~12시, 토 10~15시 타임, 일 휴무
       { id: "shj", name: "송효재", calendarEnv: "CAL_SONGHYOJAE", stepMinutes: 30, week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 12], 5: [10, 20], 6: [10, 15] } },
-      { id: "ljm", name: "이정민", calendarEnv: "CAL_LEEJUNGMIN", selfBook: true },
+      { id: "ljm", name: "이정민", calendarEnv: "CAL_LEEJUNGMIN", week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20], 6: [9, 15] } }, // 2026-12-19 대표: 직접 예약(selfBook) 해제, 평일 10~20시·토 9~15시 시작
       { id: "hjs", name: "허재성", calendarEnv: "CAL_HEOJAESEONG", week: { 1: [10, 21], 2: [10, 21], 3: [10, 21], 4: [10, 21], 5: [10, 21], 6: [10, 20] } },
     ],
     memberDbEnv: "NOTION_MEMBER_DB_SL",
