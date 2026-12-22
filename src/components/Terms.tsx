@@ -50,14 +50,38 @@ export function TermsPopup({ onClosed, token }: { onClosed: () => void; token?: 
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   useEffect(() => {
-    try {
-      if (!localStorage.getItem(SEEN)) setOpen(true);
-    } catch {}
-  }, []);
+    // 2026-12-22 대표: 이 폰에 '봤음' 표시가 있어도 서버에 동의 기록이 없으면 다시 띄운다 (동의해야 이용 가능)
+    let local = false;
+    try { local = !!localStorage.getItem(SEEN); } catch {}
+    if (!token) { if (!local) setOpen(true); return; }
+    let alive = true;
+    fetch("/api/members/terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, check: true }) })
+      .then((r) => r.json())
+      .then((d: { agreed?: boolean | null }) => {
+        if (!alive) return;
+        if (d.agreed === false) {
+          // 다른 팝업(마지막 1회·공지)이 약관보다 먼저 뜨지 않게 '봤음' 표시를 지운다
+          try { localStorage.removeItem(SEEN); } catch {}
+          setOpen(true);
+        } else if (d.agreed == null && !local) setOpen(true);
+      })
+      .catch(() => { if (alive && !local) setOpen(true); });
+    return () => { alive = false; };
+  }, [token]);
+  async function record() {
+    if (!token) return;
+    // 기록이 확실히 남도록 실패하면 한 번 더
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch("/api/members/terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }), keepalive: true });
+        if (r.ok) return;
+      } catch {}
+    }
+  }
   function close() {
     try { localStorage.setItem(SEEN, "1"); } catch {}
     // 2026-12-17 대표: 동의 사실을 서버에 남김 (직원 화면 '약관 동의'에서 확인)
-    if (token) fetch("/api/members/terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }), keepalive: true }).catch(() => {});
+    void record();
     setClosing(true);
     setTimeout(() => { setOpen(false); setClosing(false); onClosed(); }, 450);
   }

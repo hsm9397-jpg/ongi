@@ -22,3 +22,12 @@ export async function readAgrees(): Promise<AgreeRow[]> {
   const [r] = (await pipeline([["HVALS", key()]])) as (string[] | null)[];
   return (r ?? []).flatMap((s) => { try { return [JSON.parse(s) as AgreeRow]; } catch { return []; } });
 }
+
+/** 이 회원(공유자면 공유자 본인)이 이번 약관 버전에 동의한 기록이 있는지. 저장소가 없으면 null */
+export async function hasAgreed(id: string, sharer?: string): Promise<boolean | null> {
+  const field = sharer ? `${id}~${sharer}` : id;
+  if (process.env.DEMO_MODE === "1") return demo.has(field);
+  if (!visitsReady()) return null;
+  const [r] = (await pipeline([["HEXISTS", key(), field]])) as number[];
+  return r === 1;
+}
