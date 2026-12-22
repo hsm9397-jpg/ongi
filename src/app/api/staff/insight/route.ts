@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   if (process.env.DEMO_MODE === "1") {
     return NextResponse.json({
       ready: true, days, sessions: 120, homeViews: 150,
+      daily: Array.from({ length: days }, (_, i) => ({ date: addDays(todayKst(), -i), sessions: 20 - i, avgSec: 70 + i * 3, bookPct: 30 + i, clicks: 40, naver: 8 - (i % 4), topRef: "인스타그램 9" })),
       refs: [{ name: "네이버", n: 60 }, { name: "인스타그램", n: 40 }, { name: "직접", n: 30 }, { name: "카카오톡", n: 20 }],
       pages: [{ path: "/", views: 150, avgSec: 74 }, { path: "/member", views: 40, avgSec: 52 }, { path: "/price", views: 12, avgSec: 31 }],
       clicks: [{ path: "/", label: "체험 예약하기", n: 45 }, { path: "/", label: "네이버 예약 · 선릉점", n: 22 }, { path: "/", label: "카카오톡 문의", n: 18 }],

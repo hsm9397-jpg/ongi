@@ -379,6 +379,7 @@ function AfterTrial({ staffKey }: { staffKey: string }) {
 
 type Ins = {
   ready: boolean; days?: number; sessions?: number; homeViews?: number;
+  daily?: { date: string; sessions: number; avgSec: number; bookPct: number; clicks: number; naver: number; topRef: string }[];
   refs?: { name: string; n: number }[];
   pages?: { path: string; views: number; avgSec: number }[];
   clicks?: { path: string; label: string; n: number }[];
@@ -438,6 +439,29 @@ function Insight({ staffKey }: { staffKey: string }) {
             <div className="stat"><small>예약 구간까지 본 비율</small><b>{Math.round(((d.sections?.find((s) => s.id === "book")?.reach ?? 0) / reachBase) * 100)}%</b></div>
             <div className="stat"><small>클릭 수</small><b>{(d.clicks ?? []).reduce((a, c) => a + c.n, 0)}</b></div>
           </div>
+
+          {days > 1 && d.daily && d.daily.length > 0 && (
+            <>
+              <h4 className="ins-h">날짜별 <small>홈 방문 · 평균 머문 시간 · 예약 구간까지 본 비율 · 네이버 예약 버튼 · 많이 온 곳</small></h4>
+              <div className="ins-daily">
+                <table>
+                  <thead><tr><th>날짜</th><th>방문</th><th>머문 시간</th><th>예약 구간</th><th>네이버 예약</th><th>유입 1위</th></tr></thead>
+                  <tbody>
+                    {d.daily.map((x) => (
+                      <tr key={x.date}>
+                        <td>{x.date.slice(5).replace("-", "/")} ({"일월화수목금토"[new Date(`${x.date}T00:00:00Z`).getUTCDay()]})</td>
+                        <td><b>{x.sessions}</b></td>
+                        <td>{mmss(x.avgSec)}</td>
+                        <td>{x.bookPct}%</td>
+                        <td>{x.naver}</td>
+                        <td>{x.topRef}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
 
           <h4 className="ins-h">홈에서 구간별로 머문 시간 <small>평균 · 본 사람 비율</small></h4>
           {d.sections?.length ? (

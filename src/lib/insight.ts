@@ -65,7 +65,25 @@ export async function readInsight(dates: string[]) {
     })
     .sort((a, b) => (Object.keys(SECTION_LABEL).indexOf(a.id) + 99) % 99 - (Object.keys(SECTION_LABEL).indexOf(b.id) + 99) % 99);
   const pages = top(agg.path, 15).map(([path, views]) => ({ path, views, avgSec: agg.dwelln[path] ? Math.round(agg.dwell[path] / agg.dwelln[path]) : 0 }));
+  // 2026-12-22 대표: 기간을 고르면 날짜별로도 (같은 데이터에서 계산, Redis 추가 호출 없음)
+  const daily = dates.map((date, di) => {
+    const one = Object.fromEntries(kinds.map((x, ki) => { const h: H = {}; sumInto(h, res[di * kinds.length + ki]); return [x, h]; })) as Record<(typeof kinds)[number], H>;
+    const sessions = one.dwelln["/"] ?? 0;
+    const refTop = Object.entries(one.ref).filter(([k]) => k !== "사이트 안 이동").sort((a, b) => b[1] - a[1])[0];
+    const clicks = Object.values(one.click).reduce((a, n) => a + n, 0);
+    const naver = Object.entries(one.click).filter(([k]) => k.includes("네이버 예약")).reduce((a, [, n]) => a + n, 0);
+    return {
+      date,
+      sessions,
+      avgSec: sessions ? Math.round((one.dwell["/"] ?? 0) / sessions) : 0,
+      bookPct: sessions ? Math.round(((one.secn["/|book"] ?? 0) / sessions) * 100) : 0,
+      clicks,
+      naver,
+      topRef: refTop ? `${refTop[0]} ${refTop[1]}` : "",
+    };
+  });
   return {
+    daily,
     sessions: agg.dwelln["/"] ?? 0,
     homeViews,
     refs: top(agg.ref, 10).map(([name, n]) => ({ name, n })),

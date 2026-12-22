@@ -986,3 +986,10 @@ details.contra-first[open] .contra-more{display:none}
 .terms-agree{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--fg);cursor:pointer}
 .terms-agree input{width:22px;height:22px;accent-color:#7a2620;flex:none}
 .terms-pop .primary:disabled{opacity:.4;cursor:not-allowed}
+
+/* 인사이트 날짜별 표 (2026-12-22) */
+.ins-daily{overflow-x:auto;margin:6px 0 4px}
+.ins-daily table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.ins-daily th,.ins-daily td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+.ins-daily th:first-child,.ins-daily td:first-child,.ins-daily th:last-child,.ins-daily td:last-child{text-align:left}
+.ins-daily th{color:var(--muted);font-weight:600;font-size:12px}
