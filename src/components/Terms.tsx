@@ -49,6 +49,7 @@ export function TermsBody() {
 }
 
 const SEEN = "ongi-terms-agree-20261217";
+const SEEN2 = "ongi-terms-agree-20261222";
 
 /** 회원 페이지: 처음 한 번 약관 팝업 → 닫으면 '이용 약관' 버튼으로 날아가 앉는 효과 */
 export function TermsPopup({ onClosed, token }: { onClosed: () => void; token?: string }) {
@@ -64,7 +65,10 @@ export function TermsPopup({ onClosed, token }: { onClosed: () => void; token?: 
       .then((r) => r.json())
       .then((d: { agreed?: boolean | null }) => {
         if (!alive) return;
-        if (d.agreed === false) {
+        // 2026-12-23: 서버 저장이 실패해도(저장소 한도 등) 이 폰에서 12/22 이후 동의했으면 다시 띄우지 않음
+        let again = false;
+        try { again = !!localStorage.getItem(SEEN2); } catch {}
+        if (d.agreed === false && !again) {
           // 다른 팝업(마지막 1회·공지)이 약관보다 먼저 뜨지 않게 '봤음' 표시를 지운다
           try { localStorage.removeItem(SEEN); } catch {}
           setOpen(true);
@@ -84,7 +88,7 @@ export function TermsPopup({ onClosed, token }: { onClosed: () => void; token?: 
     }
   }
   function close() {
-    try { localStorage.setItem(SEEN, "1"); } catch {}
+    try { localStorage.setItem(SEEN, "1"); localStorage.setItem(SEEN2, "1"); } catch {}
     // 2026-12-17 대표: 동의 사실을 서버에 남김 (직원 화면 '약관 동의'에서 확인)
     void record();
     setClosing(true);
