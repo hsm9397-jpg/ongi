@@ -210,10 +210,10 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
   const all = (keys: string[]) => keys.every((k) => chk[k]);
   const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
   const phoneOk = /^01\d{8,9}$/.test(f.phone.replace(/\D/g, ""));
-  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p3", "p4", "p5", "p6"]), !!f.proc && f.terms && all(["t1", "t2", "t3", "t4"]) && f.sign.replace(/\s/g, "") === f.name.replace(/\s/g, "") && !!f.sign.trim()][step];
+  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p3", "p4", "p5", "p6"]), all(["t1", "t2", "t3", "t4"]) && f.sign.replace(/\s/g, "") === f.name.replace(/\s/g, "") && !!f.sign.trim()][step];
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step]);
-  const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, phone: f.phone.replace(/\D/g, "") }));
+  const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, proc: "ok", terms: true, phone: f.phone.replace(/\D/g, "") }));
   return (
     <div className="ck-card">
       <div className="ck-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? "on" : ""} />)}</div>
@@ -278,11 +278,6 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
             </ol>
             <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
             <details className="ck-full"><summary>이용 약관 전문 보기</summary><TermsBody /></details>
-            <p><b>위 내용을 확인하고 근막이완 컨디셔닝 케어를 받는 것에 동의하십니까?</b></p>
-            <div className="ck-choice">
-              <button aria-pressed={f.proc === "ok"} onClick={() => { set("proc", "ok"); set("terms", true); }}>동의합니다</button>
-              <button aria-pressed={f.proc === "ask"} onClick={() => { set("proc", "ask"); set("terms", true); }}>진행 전 상담을 원해요</button>
-            </div>
             <div className="ck-form ck-sign">
             <p className="ck-lead">본인이 직접 작성했음을 확인하기 위해 <b>성명</b>을 한 번 더 적어 주세요.</p>
             <label>서명 (성명)<input value={f.sign} onChange={(e) => set("sign", e.target.value)} placeholder={f.name} autoComplete="off" /></label>
@@ -293,7 +288,7 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
       {err && <p className="ck-err">{err}</p>}
       <div className="ck-row">
         <button className="ck-btn ck-ghost" onClick={() => (step ? setStep(step - 1) : onBack())}>{step ? "이전" : "처음으로"}</button>
-        <button className="ck-btn" disabled={!can || busy} onClick={next}>{step < STEPS.length - 1 ? "다음" : "제출하고 출석"}</button>
+        <button className="ck-btn" disabled={!can || busy} onClick={next}>{step < STEPS.length - 1 ? "다음" : "동의하고 제출"}</button>
       </div>
     </div>
   );
