@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { BRANCHES } from "@/config/branches";
 import { memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
-import { kioskToken, readKioskToken, findAnyByLast4, recordAttendance, saveConsent } from "@/lib/checkin";
+import { kioskToken, readKioskToken, findAnyByLast4, belongsTo, recordAttendance, saveConsent } from "@/lib/checkin";
 import { hasAgreed, recordAgree } from "@/lib/termsLog";
 import { todayKst, toKstIso } from "@/lib/time";
 import { cleanName, clientIp, digitsOnly, tooMany } from "@/lib/validate";
@@ -31,7 +31,9 @@ export async function POST(req: Request) {
       if (tooMany(`ckfind:${clientIp(req)}`, 60)) return NextResponse.json({ error: "잠시 후 다시 시도해 주세요." }, { status: 429 });
       const last4 = digitsOnly(body.last4);
       if (last4.length !== 4) return NextResponse.json({ error: "뒷번호 4자리를 눌러 주세요." }, { status: 400 });
-      const found = await findAnyByLast4(last4);
+      // 이 지점 담당 선생님 회원만 (2026-12-29 대표)
+      const tn = branch.trainers.map((t) => t.name);
+      const found = (await findAnyByLast4(last4)).filter((m) => belongsTo(m, tn));
       // 매장 태블릿이라 이름을 가리지 않고 전부 보여줌 (2026-12-29 대표)
       const labels = found.map((m) => m.name);
       const items = await Promise.all(found.map(async (m, i) => ({

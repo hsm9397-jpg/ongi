@@ -94,9 +94,16 @@ export async function saveConsent(c: Consent) {
 }
 
 /** 뒷번호로 전체 유효 회원(공유자 포함) 찾기 — 담당 선생님을 고르지 않는다 */
+/** 이 지점 회원인지: 담당 선생님(trainer, 없으면 group)이 이 지점 선생님. 담당이 없는 금액권 회원은 어느 지점이든 허용 (2026-12-29 대표) */
+export function belongsTo(m: { trainer?: string; group: string }, trainerNames: string[]): boolean {
+  const t = m.trainer ?? m.group;
+  if (!t || t === "미지정" || t === "금액권") return true;
+  return trainerNames.includes(t);
+}
+
 export async function findAnyByLast4(last4: string): Promise<(ValidMember & { sharerOf?: string })[]> {
   const list = (await validMembers()) ?? [];
-  const shared = list.flatMap((m) => (m.sharers ?? []).filter((x) => x.last4 === last4).map((x) => ({ ...m, name: x.name, sharerOf: m.name })));
+  const shared = list.flatMap((m) => (m.sharers ?? []).filter((x) => x.last4 === last4).map((x) => ({ ...m, name: x.name, sharerOf: m.name, ...(x.trainer ? { trainer: x.trainer } : {}) })));
   const owners = process.env.DEMO_MODE === "1"
     ? (last4 === "1234" ? list.slice(0, 1) : [])
     : await namesByLast4(last4).then((hits) => list.filter((m) => hits.has(m.name)));
