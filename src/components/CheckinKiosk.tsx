@@ -98,7 +98,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
     <main className="ck">
       {sc.s === "home" && (
         <div className="ck-main">
-          <img src="/logo.png" alt="온기" className="ck-biglogo" {...hold} />
+          <div className="ck-logozone"><img src="/logo.png" alt="온기" className="ck-biglogo" {...hold} /></div>
           <div className="ck-two">
             <button className="ck-big ck-new" onClick={() => setSc({ s: "new", step: 0 })}>
 <b>처음 왔어요</b>

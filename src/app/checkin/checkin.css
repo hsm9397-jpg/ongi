@@ -15,7 +15,7 @@
 .ck-big small{font-size:18px;opacity:.88}
 .ck-emoji{font-size:56px}
 .ck-new{background:#b4673f}
-.ck-mem{background:#5b3a26}
+.ck-mem{background:#8c6849}
 .ck-big:active{transform:scale(.98)}
 .ck-card{width:100%;max-width:820px;background:transparent;padding:28px 8px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
 .ck-center{text-align:center;align-items:center;justify-content:center}
@@ -86,3 +86,7 @@
   .ck-card h2{font-size:28px}
   .ck-row{grid-template-columns:1fr 1.6fr}
 }
+/* 첫 화면: 로고를 화면 위 끝과 버튼 사이 정가운데에 (2026-12-29 대표) */
+.ck-main{justify-content:flex-start;gap:0;padding-bottom:8vh}
+.ck-logozone{flex:1;display:flex;align-items:center;justify-content:center;width:100%}
+.ck-biglogo,.ck-main .ck-biglogo{margin:0}
