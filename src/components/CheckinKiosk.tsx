@@ -102,10 +102,10 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
       })} />}
       {sc.s === "pick" && (
         <div className="ck-card ck-center">
-          <h2>본인 이름을 눌러 주세요</h2>
-          <div className="ck-grid">
+          <h2>{sc.items.length > 1 ? "본인 이름을 눌러 주세요" : "본인이 맞으면 이름을 눌러 주세요"}</h2>
+          <div className="ck-names">
             {sc.items.map((it) => (
-              <button key={it.token} className="ck-btn" disabled={busy} onClick={() => run(async () => {
+              <button key={it.token} className="ck-btn ck-name" disabled={busy} onClick={() => run(async () => {
                 if (it.agreed === false) { setSc({ s: "terms", item: it }); return; }
                 const j = await post({ action: "member", branch, token: it.token });
                 if (j.needTerms) { setSc({ s: "terms", item: it }); return; }
@@ -114,7 +114,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
             ))}
           </div>
           {err && <p className="ck-err">{err}</p>}
-          <button className="ck-link" onClick={() => setSc({ s: "pad" })}>번호 다시 누르기</button>
+          <button className="ck-link ck-link-big" onClick={() => setSc({ s: "pad" })}>제가 아니에요 · 번호 다시 누르기</button>
         </div>
       )}
       {sc.s === "terms" && <MemberTerms busy={busy} err={err} onBack={home} onAgree={() => run(async () => {

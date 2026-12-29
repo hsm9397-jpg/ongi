@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { BRANCHES } from "@/config/branches";
-import { maskAll, memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
+import { memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
 import { findAnyByLast4, recordAttendance, saveConsent } from "@/lib/checkin";
 import { hasAgreed, recordAgree } from "@/lib/termsLog";
 import { todayKst, toKstIso } from "@/lib/time";
@@ -24,7 +24,8 @@ export async function POST(req: Request) {
       const last4 = digitsOnly(body.last4);
       if (last4.length !== 4) return NextResponse.json({ error: "뒷번호 4자리를 눌러 주세요." }, { status: 400 });
       const found = await findAnyByLast4(last4);
-      const labels = maskAll(found.map((m) => m.name));
+      // 매장 태블릿이라 이름을 가리지 않고 전부 보여줌 (2026-12-29 대표)
+      const labels = found.map((m) => m.name);
       const items = await Promise.all(found.map(async (m, i) => ({
         label: labels[i],
         token: memberToken(m.id, m.sharerOf ? m.name : undefined),

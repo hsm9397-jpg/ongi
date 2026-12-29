@@ -5,8 +5,8 @@
 .ck-home{background:none;border:0;padding:0;cursor:pointer}
 .ck-home img,.ck-logo{width:84px;height:auto;border-radius:10px}
 .ck-logo{margin:0 auto 12px;display:block}
-.ck-main{flex:1;width:100%;max-width:960px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:40px}
-.ck-biglogo{width:min(420px,60vw);height:auto;-webkit-touch-callout:none}
+.ck-main{flex:1;width:100%;max-width:960px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:24px}
+.ck-biglogo{width:min(210px,30vw);height:auto;-webkit-touch-callout:none;margin-bottom:36px}
 .ck-two{width:100%}
 .ck-hello{text-align:center;font-size:34px;margin:0}
 .ck-two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
@@ -69,3 +69,6 @@
 
 .ck-pad button:active{background:#e4d6c6}
 .ck-card{-webkit-font-smoothing:antialiased}
+.ck-names{display:flex;flex-direction:column;gap:16px;width:100%;max-width:520px}
+.ck-name{font-size:40px;padding:30px 24px;border-radius:22px;letter-spacing:2px}
+.ck-link-big{font-size:22px;padding:16px;margin-top:8px}
