@@ -57,7 +57,7 @@ export default function KioskRegister({ ckey, branch, onHome }: { ckey: string |
               <h3>{w.title} <small>{w.sub}</small></h3>
               <ul>
                 <li className="ck-wrow"><span>결제 <b>{w.pay}</b></span><small>{w.bonus}</small><b>총 {w.total}</b></li>
-                {w.deduct.filter(([a]) => a !== "PT").map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}
+                {w.deduct.filter(([a]) => a !== "PT").map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b>{a === "근막이완" && <small>32회 분량</small>}</li>)}
               </ul>
               <p className="ck-note">이용 기간 15개월 · 가족·지인과 함께 사용 가능</p>
               <p className="ck-em">스케줄 고정 가능 · 기간 경과 후에도 금액 소멸 없음 (혜택만 소멸)</p>
