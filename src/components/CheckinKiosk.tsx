@@ -224,7 +224,7 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
   const all = (keys: string[]) => keys.every((k) => chk[k]);
   const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
   const phoneOk = /^01\d{8,9}$/.test(f.phone.replace(/\D/g, ""));
-  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p4", "p5", "p6"]), all(["t1", "t2", "t3", "t4"])][step];
+  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p4", "p5", "p6", "p7"]), all(["t1", "t2", "t3", "t4"])][step];
   const rd = useReadEnd(step);
   const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, sign: f.name, proc: "ok", terms: true, phone: f.phone.replace(/\D/g, "") }));
   return (
@@ -271,6 +271,7 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
               <CheckItem on={!!chk["p4"]} toggle={() => tog("p4")}>개인의 체질·컨디션에 따라 일시적인 반응이 발생할 수 있습니다. 예상 가능한 반응에는 일시적인 붉음증(발적), 멍, 따가움, 일시적 건조함 등이 있습니다.</CheckItem>
               <CheckItem on={!!chk["p5"]} toggle={() => tog("p5")}>건강 상태와 특이사항은 관리 전에 담당자에게 알리고, 관리 중 불편감이 있으면 즉시 알려주세요.</CheckItem>
               <CheckItem on={!!chk["p6"]} toggle={() => tog("p6")}>IASTM 근막이완 테크닉은 도구가 피부에 마찰을 일으키는 테크닉으로 신체 접촉이 불가피합니다. 사전에 접촉 목적과 이유를 설명해드립니다.</CheckItem>
+              <CheckItem on={!!chk["p7"]} toggle={() => tog("p7")}>시설 안전과 도난 방지를 위해 출입구에 CCTV가 설치되어 있습니다. 케어룸 안에는 설치되어 있지 않으며, 녹음은 하지 않습니다.</CheckItem>
             </ol>
             <p><b>위 근막이완 관리 사전 동의를 확인하셨습니까?</b></p>
             <div className="ck-choice">
