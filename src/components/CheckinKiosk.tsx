@@ -144,6 +144,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
           <div className="ck-check">✓</div>
           <h1>{sc.name}님, 출석됐어요</h1>
           <p className="ck-sub">{sc.kind === "new" ? <>작성해 주셔서 감사해요.<br />편하게 앉아 계시면 선생님이 안내해 드릴게요.</> : "오늘도 편안한 시간 되세요."}</p>
+          <p className="ck-hint ck-tapback">다음 분은 화면을 눌러 주세요</p>
         </div>
       )}
     </main>
