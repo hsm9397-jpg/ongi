@@ -44,7 +44,7 @@ export async function GET(req: Request) {
       const valid = new Set((list ?? []).flatMap((m) => [m.name, ...(m.sharers ?? []).map((x) => x.name)]));
       const items = await Promise.all(cs.map(async (c) => {
         const member = valid.has(c.name) && (process.env.DEMO_MODE === "1" || (await phonesFor(c.name).catch(() => [] as string[])).includes(c.phone));
-        return { name: c.name, phone: c.phone, at: c.at, branch: c.branch, paths: c.paths ?? [], referrer: c.referrer ?? "", care: c.care, member };
+        return { name: c.name, phone: c.phone, at: c.at, branch: c.branch, paths: c.paths ?? [], referrer: c.referrer ?? "", care: c.care, termsAt: c.termsAt ?? "", member };
       }));
       return NextResponse.json({ items, names: names() }, NO);
     }

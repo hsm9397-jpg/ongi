@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TermsBody } from "./Terms";
+import KioskRegister from "./KioskRegister";
 
 // 매장 태블릿 출석 화면 (2026-12-29 대표): 첫 화면 "처음 왔어요 / 회원이에요" 두 버튼만.
 // 회원: 뒷번호 4자리 → 이름 고르기 → (약관 미동의면 약관) → 출석 완료
@@ -9,13 +10,13 @@ type B = { id: string; name: string };
 type Item = { label: string; token: string; agreed: boolean | null };
 type Screen =
   | { s: "home" } | { s: "pad" } | { s: "pick"; items: Item[] } | { s: "terms"; item: Item }
-  | { s: "new"; step: number } | { s: "done"; name: string; kind: "member" | "new" };
+  | { s: "new"; step: number } | { s: "reg" } | { s: "done"; name: string; kind: "member" | "new" };
 
 const BKEY = "ongi-checkin-key"; // 값 = 지점id.서명 (처음 1번 직원 비밀번호로 받음)
 const PATHS = ["SNS", "블로그", "인터넷 검색", "전단지", "간판", "지인 소개", "기타"];
 const IDLE_MS = 120_000;
 
-async function post(body: object) {
+export async function post(body: object) {
   const r = await fetch("/api/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (j.unregistered) { localStorage.removeItem(BKEY); location.reload(); }
@@ -23,7 +24,7 @@ async function post(body: object) {
   return j;
 }
 
-export default function CheckinKiosk({ branches }: { branches: B[] }) {
+export default function CheckinKiosk({ branches, banks }: { branches: B[]; banks: Record<string, string> }) {
   const [key, setKey] = useState<string | null>(null);
   const branch = key?.split(".")[0] ?? null;
   const setBranch = setKey;
@@ -89,6 +90,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
     draggable: false,
   };
   void bname;
+  const bank = banks[branch] ?? banks["*"] ?? "";
   const run = async (fn: () => Promise<void>) => {
     setBusy(true); setErr("");
     try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -107,6 +109,8 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
 <b>회원이에요</b>
             </button>
           </div>
+          {/* 직원용: 등록(결제) 안내 → 금액 → 이용 약관 동의 → 계좌 안내 (2026-12-29 대표) */}
+          <button className="ck-staff-link" onClick={() => setSc({ s: "reg" })}>이용 약관</button>
         </div>
       )}
       {sc.s === "pad" && <Pad busy={busy} err={err} onBack={home} onDone={(last4) => run(async () => {
@@ -139,6 +143,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
         const j = await post({ action: "new", key, ...f });
         setSc({ s: "done", name: j.name, kind: "new" });
       })} />}
+      {sc.s === "reg" && <KioskRegister ckey={key} bank={bank} branch={branch} onHome={home} />}
       {sc.s === "done" && (
         <div className="ck-card ck-center ck-done" onClick={home}>
           <div className="ck-check">✓</div>
@@ -171,7 +176,7 @@ function Pad({ busy, err, onBack, onDone }: { busy: boolean; err: string; onBack
 }
 
 // 약관은 끝까지 내려 읽어야 체크 가능 (2026-12-29 대표)
-function useReadEnd(dep: unknown) {
+export function useReadEnd(dep: unknown) {
   const ref = useRef<HTMLDivElement>(null);
   const [end, setEnd] = useState(false);
   const check = useCallback(() => {
@@ -182,7 +187,7 @@ function useReadEnd(dep: unknown) {
   return { ref, end, onScroll: check };
 }
 
-function Agree({ checked, onChange, children, locked }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; locked?: boolean }) {
+export function Agree({ checked, onChange, children, locked }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; locked?: boolean }) {
   return <label className={"ck-agree" + (checked ? " on" : "") + (locked ? " locked" : "")}><input type="checkbox" checked={checked} disabled={locked} onChange={(e) => onChange(e.target.checked)} />{children}</label>;
 }
 
@@ -205,7 +210,7 @@ function MemberTerms({ busy, err, onBack, onAgree }: { busy: boolean; err: strin
   );
 }
 
-function CheckItem({ on, toggle, children, locked }: { on: boolean; toggle: () => void; children: React.ReactNode; locked?: boolean }) {
+export function CheckItem({ on, toggle, children, locked }: { on: boolean; toggle: () => void; children: React.ReactNode; locked?: boolean }) {
   return (
     <li className={"ck-ci" + (on ? " on" : "") + (locked ? " locked" : "")} onClick={locked ? undefined : toggle}>
       <span className="ck-box" aria-hidden>{on ? "✓" : ""}</span><span>{children}</span>
@@ -214,7 +219,8 @@ function CheckItem({ on, toggle, children, locked }: { on: boolean; toggle: () =
 }
 
 type Form = { privacy: boolean; name: string; phone: string; birth: string; gender: string; region: string; paths: string[]; referrer: string; care: "" | "ok" | "ask"; proc: "" | "ok" | "ask"; terms: boolean; sign: string };
-const STEPS = ["개인정보 동의", "기본 정보", "근막이완 관리 사전 동의", "이용 약관"];
+// 이용 약관은 등록(결제)할 때 직원이 따로 띄움 (2026-12-29 대표) → KioskRegister
+const STEPS = ["개인정보 동의", "기본 정보", "근막이완 관리 사전 동의"];
 
 function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; onBack: () => void; onSubmit: (f: object) => void }) {
   const [step, setStep] = useState(0);
@@ -225,14 +231,13 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
   const all = (keys: string[]) => keys.every((k) => chk[k]);
   const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
   const phoneOk = /^01\d{8,9}$/.test(f.phone.replace(/\D/g, ""));
-  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, all(["p4", "p5", "p6", "p7"]), all(["t1", "t2", "t3", "t4"])][step];
-  const rd = useReadEnd(step);
-  const next = () => (step < STEPS.length - 1 ? (step === 2 && set("care", "ok"), setStep(step + 1)) : onSubmit({ ...f, care: "ok", sign: f.name, proc: "ok", terms: true, phone: f.phone.replace(/\D/g, "") }));
+  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, all(["p4", "p5", "p6", "p7"])][step];
+  const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, care: "ok", sign: f.name, proc: "ok", phone: f.phone.replace(/\D/g, "") }));
   return (
     <div className="ck-card">
       <div className="ck-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? "on" : ""} />)}</div>
       <p className="ck-stepname">{step + 1} / {STEPS.length} · {STEPS[step]}</p>
-      <div className={"ck-scroll" + (step >= 2 ? " ck-big-text" : "")} ref={rd.ref} onScroll={rd.onScroll}>
+      <div className={"ck-scroll" + (step >= 2 ? " ck-big-text" : "")}>
         {step === 0 && (
           <>
             <h2>온기 근막이완 고객 상담 및 사전 동의서</h2>
@@ -276,25 +281,11 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
             </ol>
           </>
         )}
-        {step === 3 && (
-          <>
-            {/* 출처: 구글폼 4섹션 '이용 약관' (2026-12-29 대표 수정본) */}
-            <ol className="ck-ol ck-checks">
-              <CheckItem on={!!chk["t1"]} locked={!rd.end} toggle={() => tog("t1")}>패키지권 환불 기한은 근막이완 1회당 1주입니다. 기간이 지나더라도 사용가능하지만 환불은 불가합니다.</CheckItem>
-              <CheckItem on={!!chk["t2"]} locked={!rd.end} toggle={() => tog("t2")}>패키지권은 비용없이 양도, 공유 가능합니다.<br />멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다.<br />금액은 소멸되지 않습니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</CheckItem>
-              <CheckItem on={!!chk["t3"]} locked={!rd.end} toggle={() => tog("t3")}>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</CheckItem>
-              <CheckItem on={!!chk["t4"]} locked={!rd.end} toggle={() => tog("t4")}>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다.<br />담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</CheckItem>
-            </ol>
-            <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
-            <details className="ck-full"><summary>이용 약관 전문 보기</summary><TermsBody /></details>
-          </>
-        )}
       </div>
-      {step === 3 && !rd.end && <p className="ck-hint">↓ 약관을 끝까지 내려서 읽어 주세요</p>}
       {err && <p className="ck-err">{err}</p>}
       <div className="ck-row">
         <button className="ck-btn ck-ghost" onClick={() => (step ? setStep(step - 1) : onBack())}>{step ? "이전" : "처음으로"}</button>
-        <button className="ck-btn" disabled={!can || busy} onClick={next}>{step === 2 ? "확인했습니다" : step < STEPS.length - 1 ? "다음" : "동의하고 제출"}</button>
+        <button className="ck-btn" disabled={!can || busy} onClick={next}>{step === 2 ? "확인했습니다" : "다음"}</button>
       </div>
     </div>
   );

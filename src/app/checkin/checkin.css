@@ -115,3 +115,19 @@
 .ck-hint{margin:0;text-align:center;color:#b4673f;font-weight:700;font-size:19px}
 
 .ck-tapback{margin-top:36px;font-size:18px;opacity:.7}
+
+/* 직원용 등록 안내 (2026-12-29) */
+.ck-main{position:relative}
+.ck-staff-link{align-self:flex-end;background:none;border:0;color:#8c6849;opacity:.55;font-size:15px;padding:14px 4px 0;cursor:pointer}
+.ck-price section{margin-bottom:22px}
+.ck-price h3{font-size:24px;margin:0 0 10px;color:#3a2a20}
+.ck-price h3 small{font-size:17px;color:#8c6849;font-weight:500}
+.ck-price ul{list-style:none;margin:0;padding:0}
+.ck-price li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:12px 0;border-bottom:1px solid rgba(140,104,73,.2);font-size:21px}
+.ck-price li span{flex:1}
+.ck-price li b{color:#b4673f}
+.ck-price li small{width:100%;text-align:right;font-size:16px;color:#8c6849}
+.ck-bank{text-align:center;padding-top:20px}
+.ck-bankbox{margin:22px auto;padding:22px;border:1.5px solid rgba(140,104,73,.35);border-radius:20px;max-width:520px}
+.ck-bankbox p{margin:4px 0;font-size:20px}
+.ck-bankbox b{display:block;font-size:30px;letter-spacing:.5px;color:#3a2a20;margin:8px 0}

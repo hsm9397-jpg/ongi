@@ -22,7 +22,9 @@ export type AttRow = {
 };
 export type Consent = {
   name: string; phone: string; birth?: string; gender?: string; region?: string; paths?: string[]; referrer?: string;
-  privacy: true; care: "ok" | "ask"; proc: "ok" | "ask"; terms: true; sign: string; branch: string; at: string;
+  privacy: true; care: "ok" | "ask"; proc: "ok" | "ask"; terms: boolean; sign: string; branch: string; at: string;
+  /** 등록(결제) 때 직원 화면에서 이용 약관 동의한 시각 */
+  termsAt?: string;
 };
 
 const YEAR = 366 * 24 * 3600;
@@ -86,6 +88,20 @@ export async function readAttendance(date: string): Promise<AttRow[]> {
 }
 
 const demoCs: Consent[] = [];
+/** 등록 때 이용 약관 동의: 첫 방문 동의서(cs:{연락처})가 있으면 거기에 표시, 없으면 rt:{연락처}에 따로 (1년) */
+export async function saveRegTerms(r: { name: string; phone: string; branch: string; at: string }) {
+  if (process.env.DEMO_MODE === "1") { const c = demoCs.find((x) => x.phone === r.phone); if (c) { c.terms = true; c.termsAt = r.at; } return true; }
+  if (!visitsReady()) return false;
+  const [raw] = (await pipeline([["GET", `cs:${r.phone}`]])) as (string | null)[];
+  if (raw) {
+    const c = JSON.parse(raw) as Consent;
+    await pipeline([["SET", `cs:${r.phone}`, JSON.stringify({ ...c, terms: true, termsAt: r.at }), "EX", YEAR]]);
+  } else {
+    await pipeline([["SET", `rt:${r.phone}`, JSON.stringify(r), "EX", YEAR]]);
+  }
+  return true;
+}
+
 export async function saveConsent(c: Consent) {
   if (process.env.DEMO_MODE === "1") { demoCs.unshift(c); return true; }
   if (!visitsReady()) return false;

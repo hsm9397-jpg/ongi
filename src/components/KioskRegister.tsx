@@ -1,0 +1,102 @@
+"use client";
+import { useEffect, useState } from "react";
+import { TermsBody } from "./Terms";
+import { PRICES } from "@/config/site";
+import { post, useReadEnd, CheckItem } from "./CheckinKiosk";
+
+// 직원용 등록 안내 (2026-12-29 대표): 첫 화면 오른쪽 아래 작은 "이용 약관" → 금액 → 이용 약관 동의 → 계좌 안내
+// 처음 온 고객에게는 약관을 보여주지 않고, 등록(결제)할 때만 직원이 이 화면을 띄운다.
+const STEPS = ["서비스 금액", "이용 약관", "계좌 안내"];
+// 본점(1호점) 근막이완은 2027-01-01부터 신규 회원 금액 (MainPriceNote와 같음)
+const MAIN_FROM = Date.parse("2027-01-01T00:00:00+09:00");
+const MAIN_2027 = [{ name: "1회", price: "13.2만원" }, { name: "5회", price: "60.5만원" }, { name: "10회", price: "110만원" }];
+
+export default function KioskRegister({ ckey, bank, branch, onHome }: { ckey: string | null; bank: string; branch: string; onHome: () => void }) {
+  const [step, setStep] = useState(0);
+  const [chk, setChk] = useState<Record<string, boolean>>({});
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [now, setNow] = useState(0);
+  useEffect(() => setNow(Date.now()), []);
+  const rd = useReadEnd(step);
+  const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
+  const digits = phone.replace(/\D/g, "");
+  const termsOk = ["t1", "t2", "t3", "t4"].every((k) => chk[k]) && name.trim().length >= 2 && /^01\d{8,9}$/.test(digits);
+
+  const agree = async () => {
+    setBusy(true); setErr("");
+    try { await post({ action: "terms", key: ckey, name: name.trim(), phone: digits }); setStep(2); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+
+  const packages = PRICES.packages.map((p) => ({
+    ...p,
+    items: (branch === "main" && now >= MAIN_FROM && p.title.startsWith("근막이완") ? MAIN_2027 : p.items).filter((it) => !it.name.startsWith("첫 방문")),
+  }));
+  const w = PRICES.wallet;
+  const banks = bank.split(/\n|;/).map((l) => l.split("|").map((x) => x.trim())).filter((l) => l[0]);
+
+  return (
+    <div className="ck-card">
+      <div className="ck-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? "on" : ""} />)}</div>
+      <p className="ck-stepname">{step + 1} / {STEPS.length} · {STEPS[step]}</p>
+      <div className="ck-scroll ck-big-text" ref={rd.ref} onScroll={rd.onScroll}>
+        {step === 0 && (
+          <div className="ck-price">
+            {packages.map((p) => (
+              <section key={p.title}>
+                <h3>{p.title}</h3>
+                <ul>{p.items.map((it) => <li key={it.name}><span>{it.name}</span><b>{it.price}</b>{"note" in it && it.note ? <small>{String(it.note)}</small> : null}</li>)}</ul>
+              </section>
+            ))}
+            <section>
+              <h3>{w.title} <small>{w.sub}</small></h3>
+              <ul>
+                <li><span>결제 {w.pay}</span><b>총 {w.total}</b><small>{w.bonus}</small></li>
+                {w.deduct.map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}
+              </ul>
+              <p className="ck-note">{[...w.perks, ...w.terms].join(" · ")}</p>
+            </section>
+            {PRICES.packageNote.map((t) => <p key={t} className="ck-note">{t}</p>)}
+            <p className="ck-note"><b>{PRICES.vat}</b></p>
+          </div>
+        )}
+        {step === 1 && (
+          <>
+            <ol className="ck-ol ck-checks">
+              <CheckItem on={!!chk["t1"]} locked={!rd.end} toggle={() => tog("t1")}>패키지권 환불 기한은 근막이완 1회당 1주입니다. 기간이 지나더라도 사용가능하지만 환불은 불가합니다.</CheckItem>
+              <CheckItem on={!!chk["t2"]} locked={!rd.end} toggle={() => tog("t2")}>패키지권은 비용없이 양도, 공유 가능합니다.<br />멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다.<br />금액은 소멸되지 않습니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</CheckItem>
+              <CheckItem on={!!chk["t3"]} locked={!rd.end} toggle={() => tog("t3")}>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</CheckItem>
+              <CheckItem on={!!chk["t4"]} locked={!rd.end} toggle={() => tog("t4")}>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다.<br />담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</CheckItem>
+            </ol>
+            <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
+            <details className="ck-full"><summary>이용 약관 전문 보기</summary><TermsBody /></details>
+            <div className="ck-form">
+              <label>성명 *<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></label>
+              <label>연락처 *<input value={phone} inputMode="numeric" placeholder="010-0000-0000" onChange={(e) => setPhone(e.target.value)} autoComplete="off" /></label>
+            </div>
+          </>
+        )}
+        {step === 2 && (
+          <div className="ck-bank">
+            <h2>입금 계좌 안내</h2>
+            {banks.length ? banks.map((l, i) => (
+              <div key={i} className="ck-bankbox"><p>{l[0]}</p><b>{l[1] ?? ""}</b>{l[2] && <p>예금주 {l[2]}</p>}</div>
+            )) : <p className="ck-note">계좌 정보는 선생님께 문의해 주세요.</p>}
+            <p className="ck-note">입금하신 뒤 선생님께 말씀해 주세요. 감사합니다.</p>
+          </div>
+        )}
+      </div>
+      {step === 1 && !rd.end && <p className="ck-hint">↓ 약관을 끝까지 내려서 읽어 주세요</p>}
+      {err && <p className="ck-err">{err}</p>}
+      <div className="ck-row">
+        <button className="ck-btn ck-ghost" onClick={() => (step === 1 ? setStep(0) : onHome())}>{step === 1 ? "이전" : "처음으로"}</button>
+        {step === 0 && <button className="ck-btn" onClick={() => setStep(1)}>다음</button>}
+        {step === 1 && <button className="ck-btn" disabled={!termsOk || busy} onClick={agree}>동의하고 다음</button>}
+        {step === 2 && <button className="ck-btn" onClick={onHome}>완료</button>}
+      </div>
+    </div>
+  );
+}

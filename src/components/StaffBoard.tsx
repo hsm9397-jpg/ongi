@@ -699,7 +699,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
               {csList.map((c) => (
                 <li key={c.phone + c.at}>
                   <b>{c.name} <small>{c.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")}</small></b>
-                  <small>{md(c.at)} · {names[c.branch] ?? c.branch} · {c.member ? "✅ 회원 등록" : "첫 방문만"}{c.paths.length ? ` · ${c.paths.join(", ")}` : ""}{c.referrer ? ` (소개: ${c.referrer})` : ""}{c.care === "ask" ? " · ⚠️ 설명 요청" : ""}</small>
+                  <small>{md(c.at)} · {names[c.branch] ?? c.branch} · {c.member ? "✅ 회원 등록" : "첫 방문만"}{c.paths.length ? ` · ${c.paths.join(", ")}` : ""}{c.referrer ? ` (소개: ${c.referrer})` : ""}{c.care === "ask" ? " · ⚠️ 설명 요청" : ""}{c.termsAt ? ` · 약관 동의 ${md(c.termsAt)}` : ""}</small>
                 </li>
               ))}
             </ul>
@@ -710,7 +710,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
   );
 }
 type Person = { id: string; name: string; trainer: string; owner?: string; visits: { at: string; branch: string }[] };
-type NewItem = { name: string; phone: string; at: string; branch: string; paths: string[]; referrer: string; care: "ok" | "ask"; member: boolean };
+type NewItem = { termsAt?: string; name: string; phone: string; at: string; branch: string; paths: string[]; referrer: string; care: "ok" | "ask"; member: boolean };
 
 function TermsAgree({ staffKey }: { staffKey: string }) {
   const [res, setRes] = useState<AgreeRes | null>(null);
