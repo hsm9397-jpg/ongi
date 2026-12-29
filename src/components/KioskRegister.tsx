@@ -62,7 +62,7 @@ export default function KioskRegister({ ckey, branch, onHome }: { ckey: string |
               <p className="ck-note">이용 기간 15개월 · 가족·지인과 함께 사용 가능</p>
               <p className="ck-em">스케줄 고정 가능 · 기간 경과 후에도 금액 소멸 없음 (혜택만 소멸)</p>
             </section>
-            <p className="ck-note"><b>{PRICES.vat}</b></p>
+            <p className="ck-note ck-vat"><b>{PRICES.vat}</b></p>
           </div>
         )}
         {step === 1 && (
