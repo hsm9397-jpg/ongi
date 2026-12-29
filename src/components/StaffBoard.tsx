@@ -26,7 +26,7 @@ export default function StaffBoard() {
   const [authed, setAuthed] = useState(false);
   const [date, setDate] = useState(kstToday());
   const [filter, setFilter] = useState("all");
-  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions" | "terms">("main");
+  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions" | "terms" | "checkin">("main");
   const [data, setData] = useState<B[] | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,19 +83,22 @@ export default function StaffBoard() {
 
   return (
     <>
-      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의" : "지점 스케줄"}</h1></div>
+      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의" : tab === "checkin" ? "출석" : "지점 스케줄"}</h1></div>
       <nav className="staff-tabs" aria-label="직원 화면 메뉴">
         <button aria-pressed={tab === "main"} onClick={() => setTab("main")}>예약 현황 · 알림톡</button>
         <button aria-pressed={tab === "insight"} onClick={() => setTab("insight")}>인사이트</button>
         <button aria-pressed={tab === "board"} onClick={() => setTab("board")}>게시판</button>
         <button aria-pressed={tab === "voc"} onClick={() => setTab("voc")}>고객의 소리</button>
         <button aria-pressed={tab === "sessions"} onClick={() => setTab("sessions")}>회차 점검</button>
+        <button aria-pressed={tab === "checkin"} onClick={() => setTab("checkin")}>출석</button>
         <button aria-pressed={tab === "terms"} onClick={() => setTab("terms")}>약관 동의</button>
       </nav>
       {tab === "board" ? (
         <StaffPosts staffKey={key} />
       ) : tab === "terms" ? (
         <TermsAgree staffKey={key} />
+      ) : tab === "checkin" ? (
+        <Attendance staffKey={key} />
       ) : tab === "sessions" ? (
         <SessionCheck staffKey={key} />
       ) : tab === "voc" ? (
@@ -589,6 +592,53 @@ function VocBoard({ staffKey }: { staffKey: string }) {
 
 // ---- 약관 동의 기록 (2026-12-17 대표) ----
 type AgreeRes = { version: string; agreed: { name: string; trainer: string; at: string }[]; pending: { name: string; trainer: string }[]; total: number };
+// ---- 출석 (2026-12-29 대표): 매장 태블릿 /출석 기록 ----
+type AttRow = { at: string; branch: string; name: string; kind: "member" | "new"; sharer?: string; trainer?: string; terms?: "already" | "now"; care?: "ok" | "ask"; proc?: "ok" | "ask" };
+function Attendance({ staffKey }: { staffKey: string }) {
+  const [date, setDate] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
+  const [rows, setRows] = useState<AttRow[] | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    setRows(null); setErr("");
+    fetch(`/api/staff/checkin?date=${date}`, { headers: { "x-staff-key": staffKey } })
+      .then((r) => r.json())
+      .then((j) => (j.error ? setErr(j.error) : (setRows(j.rows), setNames(j.names ?? {}))))
+      .catch(() => setErr("출석 기록을 불러오지 못했어요."));
+  }, [staffKey, date]);
+  const hm = (iso: string) => iso.slice(11, 16);
+  const branches = [...new Set((rows ?? []).map((r) => r.branch))];
+  return (
+    <>
+      <p className="vnote">매장 태블릿(<b>www.온기.com/출석</b>)에서 찍은 출석이에요. 신규 고객은 사전 동의서와 이용 약관에 동의한 뒤 출석돼요.</p>
+      <div className="toolbar"><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
+      {err && <div className="err">{err}</div>}
+      {rows && !rows.length && <p className="vnote">이 날 출석 기록이 없어요.</p>}
+      {branches.map((b) => {
+        const list = (rows ?? []).filter((r) => r.branch === b);
+        return (
+          <div key={b} className="branch visits">
+            <h3>{names[b] ?? b} <small>{list.length}명 (신규 {list.filter((r) => r.kind === "new").length})</small></h3>
+            <ul className="sc-list">
+              {list.map((r, i) => (
+                <li key={r.at + i}>
+                  <b>{hm(r.at)} {r.name}</b>
+                  <small>
+                    {r.kind === "new" ? "🆕 신규 · 동의서 작성" : `회원${r.trainer ? ` · ${r.trainer}` : ""}${r.sharer ? ` · ${r.sharer} 공유` : ""}`}
+                    {r.terms === "now" && r.kind === "member" ? " · 약관 오늘 동의" : ""}
+                    {r.care === "ask" ? " · ⚠️ 이용 안내 설명 요청" : ""}
+                    {r.proc === "ask" ? " · ⚠️ 진행 전 상담 요청" : ""}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 function TermsAgree({ staffKey }: { staffKey: string }) {
   const [res, setRes] = useState<AgreeRes | null>(null);
   const [err, setErr] = useState("");

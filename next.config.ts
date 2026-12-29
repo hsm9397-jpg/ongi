@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
       { source: "/%ED%9A%8C%EC%9B%90", destination: "/member" },
       // www.온기.com/금액 → 서비스 금액
       { source: "/%EA%B8%88%EC%95%A1", destination: "/price" },
+      // www.온기.com/출석 → 매장 태블릿 출석
+      { source: "/%EC%B6%9C%EC%84%9D", destination: "/checkin" },
     ];
   },
 };

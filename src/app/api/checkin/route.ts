@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { BRANCHES } from "@/config/branches";
+import { maskAll, memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
+import { findAnyByLast4, recordAttendance, saveConsent } from "@/lib/checkin";
+import { hasAgreed, recordAgree } from "@/lib/termsLog";
+import { todayKst, toKstIso } from "@/lib/time";
+import { cleanName, clientIp, digitsOnly, tooMany } from "@/lib/validate";
+
+export const dynamic = "force-dynamic";
+
+const str = (v: unknown, n = 30) => (typeof v === "string" ? v.replace(/[\r\n\t]/g, " ").trim().slice(0, n) : "");
+
+/** 매장 태블릿 출석: action = find(뒷번호) | member(회원 출석) | new(신규 동의 + 출석) */
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => ({}));
+  const branch = BRANCHES.find((b) => b.id === body.branch);
+  if (!branch) return NextResponse.json({ error: "지점을 먼저 골라 주세요." }, { status: 400 });
+  const now = new Date();
+  const at = toKstIso(now);
+  const ua = (req.headers.get("user-agent") ?? "").slice(0, 160);
+  try {
+    if (body.action === "find") {
+      if (tooMany(`ckfind:${clientIp(req)}`, 60)) return NextResponse.json({ error: "잠시 후 다시 시도해 주세요." }, { status: 429 });
+      const last4 = digitsOnly(body.last4);
+      if (last4.length !== 4) return NextResponse.json({ error: "뒷번호 4자리를 눌러 주세요." }, { status: 400 });
+      const found = await findAnyByLast4(last4);
+      const labels = maskAll(found.map((m) => m.name));
+      const items = await Promise.all(found.map(async (m, i) => ({
+        label: labels[i],
+        token: memberToken(m.id, m.sharerOf ? m.name : undefined),
+        agreed: await hasAgreed(m.id, m.sharerOf ? m.name : undefined).catch(() => null),
+      })));
+      return NextResponse.json({ items });
+    }
+    if (body.action === "member") {
+      const id = readMemberToken(body.token);
+      if (!id) return NextResponse.json({ error: "다시 시도해 주세요." }, { status: 400 });
+      const sharer = readMemberSharer(body.token) ?? undefined;
+      const m = (await validMembers())?.find((x) => x.id === id);
+      const name = m?.name ?? "회원";
+      let terms: "already" | "now" = "already";
+      if (!(await hasAgreed(id, sharer).catch(() => null))) {
+        if (!body.agree) return NextResponse.json({ needTerms: true });
+        await recordAgree({ id, name, ...(sharer ? { sharer } : {}), at: now.toISOString(), ua: "출석 태블릿 " + ua });
+        terms = "now";
+      }
+      await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: m?.trainer ?? m?.group, terms });
+      return NextResponse.json({ ok: true, name: sharer ?? name });
+    }
+    if (body.action === "new") {
+      const name = cleanName(body.name);
+      const phone = digitsOnly(body.phone);
+      const sign = cleanName(body.sign);
+      if (!name || phone.length < 10 || phone.length > 11) return NextResponse.json({ error: "성명과 연락처를 확인해 주세요." }, { status: 400 });
+      if (body.privacy !== true || body.terms !== true) return NextResponse.json({ error: "필수 동의를 확인해 주세요." }, { status: 400 });
+      if (sign.replace(/\s/g, "") !== name.replace(/\s/g, "")) return NextResponse.json({ error: "서명란에 성명을 똑같이 적어 주세요." }, { status: 400 });
+      const care = body.care === "ask" ? "ask" : "ok";
+      const proc = body.proc === "ask" ? "ask" : "ok";
+      const paths = Array.isArray(body.paths) ? body.paths.map((x: unknown) => str(x, 10)).filter(Boolean).slice(0, 7) : [];
+      await saveConsent({
+        name, phone, birth: str(body.birth, 12) || undefined, gender: str(body.gender, 2) || undefined, region: str(body.region, 20) || undefined,
+        paths, referrer: str(body.referrer, 20) || undefined, privacy: true, care, proc, terms: true, sign, branch: branch.id, at,
+      });
+      await recordAttendance(todayKst(now), { at, branch: branch.id, name, kind: "new", terms: "now", care, proc });
+      return NextResponse.json({ ok: true, name });
+    }
+    return NextResponse.json({ error: "bad action" }, { status: 400 });
+  } catch (e) {
+    console.error("checkin", e);
+    return NextResponse.json({ error: "잠시 후 다시 시도해 주세요." }, { status: 502 });
+  }
+}

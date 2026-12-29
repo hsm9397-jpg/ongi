@@ -1,0 +1,273 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { TermsBody } from "./Terms";
+
+// 매장 태블릿 출석 화면 (2026-12-29 대표): 첫 화면 "처음 왔어요 / 회원이에요" 두 버튼만.
+// 회원: 뒷번호 4자리 → 이름 고르기 → (약관 미동의면 약관) → 출석 완료
+// 처음: 개인정보 동의 → 기본정보 → 케어 및 이용 안내 → 사전 동의 → 이용 약관 → 서명 → 출석 완료
+type B = { id: string; name: string };
+type Item = { label: string; token: string; agreed: boolean | null };
+type Screen =
+  | { s: "home" } | { s: "pad" } | { s: "pick"; items: Item[] } | { s: "terms"; item: Item }
+  | { s: "new"; step: number } | { s: "done"; name: string; kind: "member" | "new" };
+
+const BKEY = "ongi-checkin-branch";
+const PATHS = ["SNS", "블로그", "인터넷 검색", "전단지", "간판", "지인 소개", "기타"];
+const IDLE_MS = 120_000;
+
+async function post(body: object) {
+  const r = await fetch("/api/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "잠시 후 다시 시도해 주세요.");
+  return j;
+}
+
+export default function CheckinKiosk({ branches }: { branches: B[] }) {
+  const [branch, setBranch] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [sc, setSc] = useState<Screen>({ s: "home" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => { setBranch(localStorage.getItem(BKEY)); setReady(true); }, []);
+
+  const home = useCallback(() => { setSc({ s: "home" }); setErr(""); setBusy(false); }, []);
+  // 아무도 안 누르면 첫 화면으로
+  const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const reset = () => { clearTimeout(idle.current); idle.current = setTimeout(home, IDLE_MS); };
+    reset();
+    window.addEventListener("pointerdown", reset);
+    window.addEventListener("keydown", reset);
+    return () => { clearTimeout(idle.current); window.removeEventListener("pointerdown", reset); window.removeEventListener("keydown", reset); };
+  }, [home]);
+  useEffect(() => {
+    if (sc.s !== "done") return;
+    const t = setTimeout(home, 6000);
+    return () => clearTimeout(t);
+  }, [sc, home]);
+
+  if (!ready) return <main className="ck" />;
+  const bname = branches.find((b) => b.id === branch)?.name;
+  if (!branch || !bname) {
+    return (
+      <main className="ck">
+        <div className="ck-card ck-center">
+          <img src="/logo-solid.png" alt="온기" className="ck-logo" />
+          <h1>이 태블릿을 둘 지점을 골라 주세요</h1>
+          <p className="ck-sub">한 번만 고르면 이 기기에 저장돼요.</p>
+          <div className="ck-grid">
+            {branches.map((b) => (
+              <button key={b.id} className="ck-btn ck-ghost" onClick={() => { localStorage.setItem(BKEY, b.id); setBranch(b.id); }}>{b.name}</button>
+            ))}
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true); setErr("");
+    try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+
+  return (
+    <main className="ck">
+      <header className="ck-head">
+        <button className="ck-home" onClick={home} aria-label="처음으로"><img src="/logo-solid.png" alt="온기" /></button>
+        <span>{bname}</span>
+      </header>
+      {sc.s === "home" && (
+        <div className="ck-main">
+          <h1 className="ck-hello">어서 오세요 :)</h1>
+          <div className="ck-two">
+            <button className="ck-big ck-new" onClick={() => setSc({ s: "new", step: 0 })}>
+              <span className="ck-emoji">👋</span><b>처음 왔어요</b><small>동의서 작성 후 출석</small>
+            </button>
+            <button className="ck-big ck-mem" onClick={() => setSc({ s: "pad" })}>
+              <span className="ck-emoji">🙂</span><b>회원이에요</b><small>휴대폰 뒷번호로 출석</small>
+            </button>
+          </div>
+        </div>
+      )}
+      {sc.s === "pad" && <Pad busy={busy} err={err} onBack={home} onDone={(last4) => run(async () => {
+        const j = await post({ action: "find", branch, last4 });
+        if (!j.items?.length) throw new Error("회원 정보를 찾지 못했어요. 선생님께 말씀해 주세요.");
+        setSc({ s: "pick", items: j.items });
+      })} />}
+      {sc.s === "pick" && (
+        <div className="ck-card ck-center">
+          <h2>본인 이름을 눌러 주세요</h2>
+          <div className="ck-grid">
+            {sc.items.map((it) => (
+              <button key={it.token} className="ck-btn" disabled={busy} onClick={() => run(async () => {
+                if (it.agreed === false) { setSc({ s: "terms", item: it }); return; }
+                const j = await post({ action: "member", branch, token: it.token });
+                if (j.needTerms) { setSc({ s: "terms", item: it }); return; }
+                setSc({ s: "done", name: j.name, kind: "member" });
+              })}>{it.label}</button>
+            ))}
+          </div>
+          {err && <p className="ck-err">{err}</p>}
+          <button className="ck-link" onClick={() => setSc({ s: "pad" })}>번호 다시 누르기</button>
+        </div>
+      )}
+      {sc.s === "terms" && <MemberTerms busy={busy} err={err} onBack={home} onAgree={() => run(async () => {
+        const j = await post({ action: "member", branch, token: sc.item.token, agree: true });
+        setSc({ s: "done", name: j.name, kind: "member" });
+      })} />}
+      {sc.s === "new" && <NewFlow busy={busy} err={err} onBack={home} onSubmit={(f) => run(async () => {
+        const j = await post({ action: "new", branch, ...f });
+        setSc({ s: "done", name: j.name, kind: "new" });
+      })} />}
+      {sc.s === "done" && (
+        <div className="ck-card ck-center ck-done" onClick={home}>
+          <div className="ck-check">✓</div>
+          <h1>{sc.name}님, 출석됐어요</h1>
+          <p className="ck-sub">{sc.kind === "new" ? "작성해 주셔서 감사해요. 편하게 앉아 계시면 선생님이 안내해 드릴게요." : "오늘도 편안한 시간 되세요."}</p>
+        </div>
+      )}
+      <footer className="ck-foot">
+        <button onClick={() => { if (confirm("이 태블릿의 지점을 바꿀까요?")) { localStorage.removeItem(BKEY); setBranch(null); } }}>지점 변경</button>
+      </footer>
+    </main>
+  );
+}
+
+function Pad({ busy, err, onBack, onDone }: { busy: boolean; err: string; onBack: () => void; onDone: (v: string) => void }) {
+  const [v, setV] = useState("");
+  useEffect(() => { if (v.length === 4) onDone(v); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (err) setV(""); }, [err]);
+  const press = (k: string) => setV((x) => (k === "⌫" ? x.slice(0, -1) : x.length < 4 ? x + k : x));
+  return (
+    <div className="ck-card ck-center">
+      <h2>휴대폰 번호 뒷 4자리를 눌러 주세요</h2>
+      <div className="ck-dots">{[0, 1, 2, 3].map((i) => <span key={i} className={i < v.length ? "on" : ""}>{v[i] ?? ""}</span>)}</div>
+      {err && <p className="ck-err">{err}</p>}
+      <div className="ck-pad">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((k, i) =>
+          k ? <button key={i} disabled={busy} onClick={() => press(k)}>{k}</button> : <span key={i} />)}
+      </div>
+      <button className="ck-link" onClick={onBack}>처음으로</button>
+    </div>
+  );
+}
+
+function Agree({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+  return <label className={"ck-agree" + (checked ? " on" : "")}><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{children}</label>;
+}
+
+function MemberTerms({ busy, err, onBack, onAgree }: { busy: boolean; err: string; onBack: () => void; onAgree: () => void }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="ck-card">
+      <h2>이용 약관을 확인해 주세요</h2>
+      <p className="ck-sub">처음 한 번만 확인하시면 다음부터는 바로 출석돼요.</p>
+      <div className="ck-scroll"><TermsBody /></div>
+      <Agree checked={ok} onChange={setOk}>이용 약관을 모두 읽고 확인했습니다</Agree>
+      {err && <p className="ck-err">{err}</p>}
+      <div className="ck-row">
+        <button className="ck-btn ck-ghost" onClick={onBack}>취소</button>
+        <button className="ck-btn" disabled={!ok || busy} onClick={onAgree}>동의하고 출석</button>
+      </div>
+    </div>
+  );
+}
+
+type Form = { privacy: boolean; name: string; phone: string; birth: string; gender: string; region: string; paths: string[]; referrer: string; care: "" | "ok" | "ask"; proc: "" | "ok" | "ask"; terms: boolean; sign: string };
+const STEPS = ["개인정보 동의", "기본 정보", "케어 및 이용 안내", "근막이완 사전 동의", "이용 약관", "서명"];
+
+function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; onBack: () => void; onSubmit: (f: object) => void }) {
+  const [step, setStep] = useState(0);
+  const [f, setF] = useState<Form>({ privacy: false, name: "", phone: "", birth: "", gender: "", region: "", paths: [], referrer: "", care: "", proc: "", terms: false, sign: "" });
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+  const phoneOk = /^01\d{8,9}$/.test(f.phone.replace(/\D/g, ""));
+  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care, !!f.proc, f.terms, f.sign.replace(/\s/g, "") === f.name.replace(/\s/g, "") && !!f.sign.trim()][step];
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step]);
+  const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, phone: f.phone.replace(/\D/g, "") }));
+  return (
+    <div className="ck-card">
+      <div className="ck-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? "on" : ""} />)}</div>
+      <p className="ck-stepname">{step + 1} / {STEPS.length} · {STEPS[step]}</p>
+      <div className="ck-scroll" ref={scroller}>
+        {step === 0 && (
+          <>
+            <h2>온기 근막이완 고객 상담 및 사전 동의서</h2>
+            <p className="ck-note">관리 전 건강 상태와 주의사항은 담당 선생님이 다시 확인해요. 질환명·복용약 등 자세한 건강정보는 여기에 적지 마시고 선생님께 직접 알려 주세요.</p>
+            <dl className="ck-dl">
+              <dt>수집·이용 주체</dt><dd>온기 근막이완</dd>
+              <dt>목적</dt><dd>예약 고객 확인, 사전 상담 준비 및 고객 이력 관리</dd>
+              <dt>필수 항목</dt><dd>성명, 연락처</dd>
+              <dt>선택 항목</dt><dd>생년월일, 성별, 거주 지역, 방문 경로 및 소개자</dd>
+              <dt>보유 기간</dt><dd>마지막 방문일로부터 1년</dd>
+            </dl>
+            <p className="ck-note">동의를 거부할 수 있어요. 동의하지 않으시면 선생님께 말씀해 주세요. 선택 항목은 적지 않아도 돼요. 프로모션 수신 동의는 받지 않아요.</p>
+            <Agree checked={f.privacy} onChange={(v) => set("privacy", v)}>개인정보 수집·이용에 동의합니다 (필수)</Agree>
+          </>
+        )}
+        {step === 1 && (
+          <div className="ck-form">
+            <label>성명 *<input value={f.name} onChange={(e) => set("name", e.target.value)} autoComplete="off" /></label>
+            <label>연락처 * <small>예약할 때 쓴 휴대폰 번호</small><input value={f.phone} inputMode="numeric" placeholder="010-0000-0000" onChange={(e) => set("phone", e.target.value)} autoComplete="off" /></label>
+            <label>생년월일 <small>선택, 예: 1990.01.01</small><input value={f.birth} onChange={(e) => set("birth", e.target.value)} autoComplete="off" /></label>
+            <div className="ck-lab">성별 <small>선택</small>
+              <div className="ck-chips">{["남", "여"].map((g) => <button key={g} type="button" aria-pressed={f.gender === g} onClick={() => set("gender", f.gender === g ? "" : g)}>{g}</button>)}</div>
+            </div>
+            <label>거주 지역 <small>선택, 시·구까지만</small><input value={f.region} onChange={(e) => set("region", e.target.value)} autoComplete="off" /></label>
+            <div className="ck-lab">방문 경로 <small>선택, 여러 개 가능</small>
+              <div className="ck-chips">{PATHS.map((p) => <button key={p} type="button" aria-pressed={f.paths.includes(p)} onClick={() => set("paths", f.paths.includes(p) ? f.paths.filter((x) => x !== p) : [...f.paths, p])}>{p}</button>)}</div>
+            </div>
+            {f.paths.includes("지인 소개") && <label>소개자 <small>선택</small><input value={f.referrer} onChange={(e) => set("referrer", e.target.value)} autoComplete="off" /></label>}
+          </div>
+        )}
+        {step === 2 && (
+          <>
+            <ol className="ck-ol">
+              <li>온기 근막이완 컨디셔닝 센터는 예약제로 1:1 프라이빗으로 운영됩니다.</li>
+              <li>질환, 알레르기, 임신, 치료·복용 약물 등 건강 상태를 케어 전에 담당자에게 반드시 알려주세요.</li>
+              <li>개인의 체질과 컨디션에 따라 일시적인 불편감이나 반응이 나타날 수 있습니다.</li>
+              <li>패키지권 사용기한은 근막이완 1회당 1주입니다. 기간 연장·정지는 입원·수술, 해외출장·장기체류, 임신·출산 등 증빙 가능한 불가피한 사유에 한해 협의합니다.</li>
+              <li>패키지권은 양도 가능하나 공유는 불가합니다. 멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</li>
+              <li>환불은 위약금 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다. 사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</li>
+              <li>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다. 담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</li>
+              <li>계약 종료 후 6개월간 찾아가지 않은 신발은 폐기될 수 있습니다. 운영 상황에 따라 사전 고지 후 이용요금 및 운영시간이 변경될 수 있습니다.</li>
+            </ol>
+            <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
+            <div className="ck-choice">
+              <button aria-pressed={f.care === "ok"} onClick={() => set("care", "ok")}>확인했습니다</button>
+              <button aria-pressed={f.care === "ask"} onClick={() => set("care", "ask")}>설명이 필요해요</button>
+            </div>
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <p className="ck-lead">개인의 체질·컨디션에 따라 일시적인 반응이 발생할 수 있습니다. 예상 가능한 반응에는 일시적인 붉음증(발적), 멍, 따가움, 일시적 건조함 등이 있습니다.</p>
+            <p className="ck-lead">건강 상태와 특이사항은 관리 전에 담당자에게 알리고, 관리 중 불편감이 있으면 즉시 알려주세요.</p>
+            <p><b>위 내용을 확인하고 근막이완 컨디셔닝 케어를 받는 것에 동의하십니까?</b></p>
+            <div className="ck-choice">
+              <button aria-pressed={f.proc === "ok"} onClick={() => set("proc", "ok")}>동의합니다</button>
+              <button aria-pressed={f.proc === "ask"} onClick={() => set("proc", "ask")}>진행 전 상담을 원해요</button>
+            </div>
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <TermsBody />
+            <Agree checked={f.terms} onChange={(v) => set("terms", v)}>이용 약관을 모두 읽고 확인했습니다 (필수)</Agree>
+          </>
+        )}
+        {step === 5 && (
+          <div className="ck-form">
+            <p className="ck-lead">본인이 직접 작성했음을 확인하기 위해 <b>성명</b>을 한 번 더 적어 주세요.</p>
+            <label>서명 (성명)<input value={f.sign} onChange={(e) => set("sign", e.target.value)} placeholder={f.name} autoComplete="off" /></label>
+          </div>
+        )}
+      </div>
+      {err && <p className="ck-err">{err}</p>}
+      <div className="ck-row">
+        <button className="ck-btn ck-ghost" onClick={() => (step ? setStep(step - 1) : onBack())}>{step ? "이전" : "처음으로"}</button>
+        <button className="ck-btn" disabled={!can || busy} onClick={next}>{step < STEPS.length - 1 ? "다음" : "제출하고 출석"}</button>
+      </div>
+    </div>
+  );
+}
