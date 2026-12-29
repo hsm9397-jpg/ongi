@@ -31,7 +31,8 @@ export default function KioskRegister({ ckey, bank, branch, onHome }: { ckey: st
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
-  const packages = PRICES.packages.map((p) => ({
+  // 퍼스널 트레이닝(PT)은 태블릿 등록 안내에서 뺌 (2026-12-29 대표)
+  const packages = PRICES.packages.filter((p) => !p.title.includes("PT")).map((p) => ({
     ...p,
     items: (branch === "main" && now >= MAIN_FROM && p.title.startsWith("근막이완") ? MAIN_2027 : p.items).filter((it) => !it.name.startsWith("첫 방문")),
   }));
@@ -55,7 +56,7 @@ export default function KioskRegister({ ckey, bank, branch, onHome }: { ckey: st
               <h3>{w.title} <small>{w.sub}</small></h3>
               <ul>
                 <li><span>결제 {w.pay}</span><b>총 {w.total}</b><small>{w.bonus}</small></li>
-                {w.deduct.map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}
+                {w.deduct.filter(([a]) => a !== "PT").map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}
               </ul>
               <p className="ck-note">{[...w.perks, ...w.terms].join(" · ")}</p>
             </section>
