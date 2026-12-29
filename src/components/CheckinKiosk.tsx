@@ -39,8 +39,10 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
   const home = useCallback(() => { setSc({ s: "home" }); setErr(""); setBusy(false); }, []);
   // 아무도 안 누르면 첫 화면으로
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stayRef = useRef(false);
   useEffect(() => {
-    const reset = () => { clearTimeout(idle.current); idle.current = setTimeout(home, IDLE_MS); };
+    // 결제 방식 화면(직원 등록 안내 마지막)은 이체 시간 때문에 자동으로 안 돌아감 (2026-12-29 대표)
+    const reset = () => { clearTimeout(idle.current); idle.current = setTimeout(() => { if (!stayRef.current) home(); }, IDLE_MS); };
     reset();
     window.addEventListener("pointerdown", reset);
     window.addEventListener("keydown", reset);
@@ -142,7 +144,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
         const j = await post({ action: "new", key, ...f });
         setSc({ s: "done", name: j.name, kind: "new" });
       })} />}
-      {sc.s === "reg" && <KioskRegister ckey={key} branch={branch} onHome={home} />}
+      {sc.s === "reg" && <KioskRegister ckey={key} branch={branch} onHome={() => { stayRef.current = false; home(); }} onStay={(v) => { stayRef.current = v; }} />}
       {sc.s === "done" && (
         <div className="ck-card ck-center ck-done" onClick={home}>
           <div className="ck-check">✓</div>

@@ -11,7 +11,7 @@ const STEPS = ["서비스 금액", "이용 약관", "결제 방식"];
 const MAIN_FROM = Date.parse("2027-01-01T00:00:00+09:00");
 const MAIN_2027 = [{ name: "1회", price: "13.2만원" }, { name: "5회", price: "60.5만원" }, { name: "10회", price: "110만원" }];
 
-export default function KioskRegister({ ckey, branch, onHome }: { ckey: string | null; branch: string; onHome: () => void }) {
+export default function KioskRegister({ ckey, branch, onHome, onStay }: { ckey: string | null; branch: string; onHome: () => void; onStay: (v: boolean) => void }) {
   const [step, setStep] = useState(0);
   const [chk, setChk] = useState<Record<string, boolean>>({});
   const [name, setName] = useState("");
@@ -21,6 +21,7 @@ export default function KioskRegister({ ckey, branch, onHome }: { ckey: string |
   const [now, setNow] = useState(0);
   useEffect(() => setNow(Date.now()), []);
   const rd = useReadEnd(step);
+  useEffect(() => { onStay(step === 2); return () => onStay(false); }, [step, onStay]);
   const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
   const digits = phone.replace(/\D/g, "");
   const termsOk = ["t1", "t2", "t3", "t4"].every((k) => chk[k]) && name.trim().length >= 2 && /^01\d{8,9}$/.test(digits);
