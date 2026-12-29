@@ -52,7 +52,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
     return (
       <main className="ck">
         <div className="ck-card ck-center">
-          <img src="/logo-solid.png" alt="온기" className="ck-logo" />
+          <img src="/logo.png" alt="온기" className="ck-logo" />
           <h1>이 태블릿을 둘 지점을 골라 주세요</h1>
           <p className="ck-sub">한 번만 고르면 이 기기에 저장돼요.</p>
           <div className="ck-grid">
@@ -65,6 +65,16 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
     );
   }
 
+  // 지점 변경: 첫 화면 로고를 3초 누르고 있기 (화면에는 표시 안 함)
+  const holdT = { current: undefined as ReturnType<typeof setTimeout> | undefined };
+  const hold = {
+    onPointerDown: () => { holdT.current = setTimeout(() => { if (confirm("이 태블릿의 지점을 바꿀까요?")) { localStorage.removeItem(BKEY); setBranch(null); } }, 3000); },
+    onPointerUp: () => clearTimeout(holdT.current),
+    onPointerLeave: () => clearTimeout(holdT.current),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    draggable: false,
+  };
+  void bname;
   const run = async (fn: () => Promise<void>) => {
     setBusy(true); setErr("");
     try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -72,19 +82,15 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
 
   return (
     <main className="ck">
-      <header className="ck-head">
-        <button className="ck-home" onClick={home} aria-label="처음으로"><img src="/logo-solid.png" alt="온기" /></button>
-        <span>{bname}</span>
-      </header>
       {sc.s === "home" && (
         <div className="ck-main">
-          <h1 className="ck-hello">어서 오세요 :)</h1>
+          <img src="/logo.png" alt="온기" className="ck-biglogo" {...hold} />
           <div className="ck-two">
             <button className="ck-big ck-new" onClick={() => setSc({ s: "new", step: 0 })}>
-              <span className="ck-emoji">👋</span><b>처음 왔어요</b><small>동의서 작성 후 출석</small>
+<b>처음 왔어요</b>
             </button>
             <button className="ck-big ck-mem" onClick={() => setSc({ s: "pad" })}>
-              <span className="ck-emoji">🙂</span><b>회원이에요</b><small>휴대폰 뒷번호로 출석</small>
+<b>회원이에요</b>
             </button>
           </div>
         </div>
@@ -126,9 +132,6 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
           <p className="ck-sub">{sc.kind === "new" ? "작성해 주셔서 감사해요. 편하게 앉아 계시면 선생님이 안내해 드릴게요." : "오늘도 편안한 시간 되세요."}</p>
         </div>
       )}
-      <footer className="ck-foot">
-        <button onClick={() => { if (confirm("이 태블릿의 지점을 바꿀까요?")) { localStorage.removeItem(BKEY); setBranch(null); } }}>지점 변경</button>
-      </footer>
     </main>
   );
 }
