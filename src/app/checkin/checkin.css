@@ -120,7 +120,7 @@
 .ck-main{position:relative}
 .ck-main{padding-bottom:0}
 .ck-linkzone{width:100%;max-width:640px;height:14vh;display:flex;align-items:center;justify-content:flex-end}
-.ck-staff-link{background:none;border:0;color:#8c6849;opacity:.55;font-size:45px;padding:6px 8px;cursor:pointer}
+.ck-staff-link{background:none;border:0;color:#8c6849;opacity:.7;font-size:45px;padding:6px 8px;cursor:pointer;text-shadow:0 3px 8px rgba(58,42,32,.28)}
 .ck-price section{margin-bottom:22px}
 .ck-price h3{font-size:24px;margin:0 0 10px;color:#3a2a20}
 .ck-price h3 small{font-size:17px;color:#8c6849;font-weight:500}
