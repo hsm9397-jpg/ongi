@@ -108,9 +108,9 @@ export default function CheckinKiosk({ branches, banks }: { branches: B[]; banks
             <button className="ck-big ck-mem" onClick={() => setSc({ s: "pad" })}>
 <b>회원이에요</b>
             </button>
-            {/* 직원용: 등록(결제) 안내 → 금액 → 이용 약관 동의 → 계좌 안내 (2026-12-29 대표), 회원이에요 버튼 바로 아래 오른쪽 */}
-            <button className="ck-staff-link" onClick={() => setSc({ s: "reg" })}>이용 약관</button>
           </div>
+          {/* 직원용: 등록(결제) 안내 → 금액 → 이용 약관 동의 → 계좌 안내 (2026-12-29 대표), 버튼 아래 공간 세로 가운데·오른쪽 */}
+          <div className="ck-linkzone"><button className="ck-staff-link" onClick={() => setSc({ s: "reg" })}>이용 약관</button></div>
         </div>
       )}
       {sc.s === "pad" && <Pad busy={busy} err={err} onBack={home} onDone={(last4) => run(async () => {
