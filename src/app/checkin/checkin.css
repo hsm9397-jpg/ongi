@@ -102,3 +102,14 @@
 .ck-nobox{border-color:transparent}
 .ck-plain{cursor:default}
 .ck-sign{margin-top:22px}
+/* 3·4단계·약관 큰 글씨 (2026-12-29 대표: 연세 있으신 분도) */
+.ck-big-text .ck-ol,.ck-big-text .ck-ci{font-size:22px;line-height:1.65}
+.ck-big-text .ck-note,.ck-big-text p{font-size:20px;line-height:1.6}
+.ck-big-text .terms-body{font-size:20px;line-height:1.7}
+.ck-big-text .terms-body h4{font-size:21px}
+.ck-big-text .ck-full summary{font-size:20px}
+.ck-big-text .ck-choice button{font-size:22px}
+.ck-big-text .ck-box{width:34px;height:34px}
+.ck-ci.locked{opacity:.45;cursor:not-allowed}
+.ck-agree.locked{opacity:.45}
+.ck-hint{margin:0;text-align:center;color:#b4673f;font-weight:700;font-size:19px}

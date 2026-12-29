@@ -169,18 +169,32 @@ function Pad({ busy, err, onBack, onDone }: { busy: boolean; err: string; onBack
   );
 }
 
-function Agree({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
-  return <label className={"ck-agree" + (checked ? " on" : "")}><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{children}</label>;
+// 약관은 끝까지 내려 읽어야 체크 가능 (2026-12-29 대표)
+function useReadEnd(dep: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [end, setEnd] = useState(false);
+  const check = useCallback(() => {
+    const el = ref.current;
+    if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 12) setEnd(true);
+  }, []);
+  useEffect(() => { setEnd(false); ref.current?.scrollTo({ top: 0 }); const t = setTimeout(check, 300); return () => clearTimeout(t); }, [dep, check]);
+  return { ref, end, onScroll: check };
+}
+
+function Agree({ checked, onChange, children, locked }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; locked?: boolean }) {
+  return <label className={"ck-agree" + (checked ? " on" : "") + (locked ? " locked" : "")}><input type="checkbox" checked={checked} disabled={locked} onChange={(e) => onChange(e.target.checked)} />{children}</label>;
 }
 
 function MemberTerms({ busy, err, onBack, onAgree }: { busy: boolean; err: string; onBack: () => void; onAgree: () => void }) {
   const [ok, setOk] = useState(false);
+  const rd = useReadEnd(0);
   return (
     <div className="ck-card">
       <h2>이용 약관을 확인해 주세요</h2>
       <p className="ck-sub">처음 한 번만 확인하시면 다음부터는 바로 출석돼요.</p>
-      <div className="ck-scroll"><TermsBody /></div>
-      <Agree checked={ok} onChange={setOk}>이용 약관을 모두 읽고 확인했습니다</Agree>
+      <div className="ck-scroll ck-big-text" ref={rd.ref} onScroll={rd.onScroll}><TermsBody /></div>
+      {!rd.end && <p className="ck-hint">↓ 약관을 끝까지 내려서 읽어 주세요</p>}
+      <Agree checked={ok} onChange={setOk} locked={!rd.end}>이용 약관을 모두 읽고 확인했습니다</Agree>
       {err && <p className="ck-err">{err}</p>}
       <div className="ck-row">
         <button className="ck-btn ck-ghost" onClick={onBack}>취소</button>
@@ -190,9 +204,9 @@ function MemberTerms({ busy, err, onBack, onAgree }: { busy: boolean; err: strin
   );
 }
 
-function CheckItem({ on, toggle, children }: { on: boolean; toggle: () => void; children: React.ReactNode }) {
+function CheckItem({ on, toggle, children, locked }: { on: boolean; toggle: () => void; children: React.ReactNode; locked?: boolean }) {
   return (
-    <li className={"ck-ci" + (on ? " on" : "")} onClick={toggle}>
+    <li className={"ck-ci" + (on ? " on" : "") + (locked ? " locked" : "")} onClick={locked ? undefined : toggle}>
       <span className="ck-box" aria-hidden>{on ? "✓" : ""}</span><span>{children}</span>
     </li>
   );
@@ -211,14 +225,13 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
   const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
   const phoneOk = /^01\d{8,9}$/.test(f.phone.replace(/\D/g, ""));
   const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p4", "p5", "p6"]), all(["t1", "t2", "t3", "t4"])][step];
-  const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step]);
+  const rd = useReadEnd(step);
   const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, sign: f.name, proc: "ok", terms: true, phone: f.phone.replace(/\D/g, "") }));
   return (
     <div className="ck-card">
       <div className="ck-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? "on" : ""} />)}</div>
       <p className="ck-stepname">{step + 1} / {STEPS.length} · {STEPS[step]}</p>
-      <div className="ck-scroll" ref={scroller}>
+      <div className={"ck-scroll" + (step >= 2 ? " ck-big-text" : "")} ref={rd.ref} onScroll={rd.onScroll}>
         {step === 0 && (
           <>
             <h2>온기 근막이완 고객 상담 및 사전 동의서</h2>
@@ -270,16 +283,17 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
           <>
             {/* 출처: 구글폼 4섹션 '이용 약관' (2026-12-29 대표 수정본) */}
             <ol className="ck-ol ck-checks">
-              <CheckItem on={!!chk["t1"]} toggle={() => tog("t1")}>패키지권 환불 기한은 근막이완 1회당 1주입니다. 기간이 지나더라도 사용가능하지만 환불은 불가합니다.</CheckItem>
-              <CheckItem on={!!chk["t2"]} toggle={() => tog("t2")}>패키지권은 비용없이 양도, 공유 가능합니다.<br />멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다.<br />금액은 소멸되지 않습니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</CheckItem>
-              <CheckItem on={!!chk["t3"]} toggle={() => tog("t3")}>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</CheckItem>
-              <CheckItem on={!!chk["t4"]} toggle={() => tog("t4")}>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다.<br />담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</CheckItem>
+              <CheckItem on={!!chk["t1"]} locked={!rd.end} toggle={() => tog("t1")}>패키지권 환불 기한은 근막이완 1회당 1주입니다. 기간이 지나더라도 사용가능하지만 환불은 불가합니다.</CheckItem>
+              <CheckItem on={!!chk["t2"]} locked={!rd.end} toggle={() => tog("t2")}>패키지권은 비용없이 양도, 공유 가능합니다.<br />멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다.<br />금액은 소멸되지 않습니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</CheckItem>
+              <CheckItem on={!!chk["t3"]} locked={!rd.end} toggle={() => tog("t3")}>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</CheckItem>
+              <CheckItem on={!!chk["t4"]} locked={!rd.end} toggle={() => tog("t4")}>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다.<br />담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</CheckItem>
             </ol>
             <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
             <details className="ck-full"><summary>이용 약관 전문 보기</summary><TermsBody /></details>
           </>
         )}
       </div>
+      {step === 3 && !rd.end && <p className="ck-hint">↓ 약관을 끝까지 내려서 읽어 주세요</p>}
       {err && <p className="ck-err">{err}</p>}
       <div className="ck-row">
         <button className="ck-btn ck-ghost" onClick={() => (step ? setStep(step - 1) : onBack())}>{step ? "이전" : "처음으로"}</button>
