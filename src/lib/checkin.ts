@@ -18,7 +18,7 @@ export function readKioskToken(t: unknown): string | null {
 export type AttRow = {
   at: string; branch: string; name: string; kind: "member" | "new";
   sharer?: string; trainer?: string; terms?: "already" | "now";
-  care?: "ok" | "ask"; proc?: "ok" | "ask";
+  care?: "ok" | "ask"; proc?: "ok" | "ask"; phone?: string;
 };
 export type Consent = {
   name: string; phone: string; birth?: string; gender?: string; region?: string; paths?: string[]; referrer?: string;
@@ -28,12 +28,54 @@ export type Consent = {
 const YEAR = 366 * 24 * 3600;
 const demoAtt: AttRow[] = [];
 
-export async function recordAttendance(date: string, row: AttRow) {
-  if (process.env.DEMO_MODE === "1") { demoAtt.push(row); return true; }
+/** 회원별 출석 목록 키 (공유자는 id~공유자) */
+const memberKey = (id: string, sharer?: string) => `attm:${sharer ? `${id}~${sharer}` : id}`;
+const demoM = new Map<string, { at: string; branch: string }[]>();
+
+export async function recordAttendance(date: string, row: AttRow, member?: { id: string; sharer?: string }) {
+  if (process.env.DEMO_MODE === "1") {
+    demoAtt.push(row);
+    if (member) { const k = memberKey(member.id, member.sharer); demoM.set(k, [...(demoM.get(k) ?? []), { at: row.at, branch: row.branch }]); }
+    return true;
+  }
   if (!visitsReady()) return false;
   const k = `att:${date}`;
-  await pipeline([["HSET", k, `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, JSON.stringify(row)], ["EXPIRE", k, YEAR]]);
+  const cmds: (string | number)[][] = [["HSET", k, `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, JSON.stringify(row)], ["EXPIRE", k, YEAR]];
+  if (member) { const mk = memberKey(member.id, member.sharer); cmds.push(["HSET", mk, row.at, row.branch], ["EXPIRE", mk, YEAR]); }
+  if (row.kind === "new" && row.phone) cmds.push(["SADD", "cs:index", row.phone]);
+  await pipeline(cmds);
   return true;
+}
+
+/** 회원 한 명의 출석 기록 (최근 1년) */
+export async function readMemberAttendance(id: string, sharer?: string): Promise<{ at: string; branch: string }[]> {
+  const k = memberKey(id, sharer);
+  if (process.env.DEMO_MODE === "1") return [...(demoM.get(k) ?? [])].reverse();
+  if (!visitsReady()) return [];
+  const [r] = (await pipeline([["HGETALL", k]])) as (string[] | null)[];
+  const out: { at: string; branch: string }[] = [];
+  for (let i = 0; r && i < r.length; i += 2) out.push({ at: r[i], branch: r[i + 1] });
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** 여러 날짜 출석 한꺼번에 (월별 내려받기) */
+export async function readAttendanceDays(dates: string[]): Promise<AttRow[]> {
+  if (process.env.DEMO_MODE === "1") return demoAtt.filter((r) => dates.includes(r.at.slice(0, 10)));
+  if (!visitsReady() || !dates.length) return [];
+  const res = (await pipeline(dates.map((d) => ["HVALS", `att:${d}`]))) as (string[] | null)[];
+  return res.flatMap((r) => (r ?? []).flatMap((s) => { try { return [JSON.parse(s) as AttRow]; } catch { return []; } })).sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** 신규 동의서 전체 (1년 지나 지워진 건 목록에서도 뺌) */
+export async function readConsents(): Promise<Consent[]> {
+  if (process.env.DEMO_MODE === "1") return demoCs;
+  if (!visitsReady()) return [];
+  const [phones] = (await pipeline([["SMEMBERS", "cs:index"]])) as (string[] | null)[];
+  if (!phones?.length) return [];
+  const [vals] = (await pipeline([["MGET", ...phones.map((p) => `cs:${p}`)]])) as (string | null)[][];
+  const gone = phones.filter((_, i) => !vals[i]);
+  if (gone.length) await pipeline([["SREM", "cs:index", ...gone]]).catch(() => null);
+  return vals.flatMap((v) => { try { return v ? [JSON.parse(v) as Consent] : []; } catch { return []; } }).sort((a, b) => b.at.localeCompare(a.at));
 }
 
 export async function readAttendance(date: string): Promise<AttRow[]> {
@@ -43,8 +85,10 @@ export async function readAttendance(date: string): Promise<AttRow[]> {
   return rows.sort((a, b) => a.at.localeCompare(b.at));
 }
 
+const demoCs: Consent[] = [];
 export async function saveConsent(c: Consent) {
-  if (process.env.DEMO_MODE === "1" || !visitsReady()) return process.env.DEMO_MODE === "1";
+  if (process.env.DEMO_MODE === "1") { demoCs.unshift(c); return true; }
+  if (!visitsReady()) return false;
   await pipeline([["SET", `cs:${c.phone}`, JSON.stringify(c), "EX", YEAR]]);
   return true;
 }

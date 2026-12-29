@@ -53,7 +53,7 @@ export async function POST(req: Request) {
         await recordAgree({ id, name, ...(sharer ? { sharer } : {}), at: now.toISOString(), ua: "출석 태블릿 " + ua });
         terms = "now";
       }
-      await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: m?.trainer ?? m?.group, terms });
+      await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: m?.trainer ?? m?.group, terms }, { id, sharer });
       return NextResponse.json({ ok: true, name: sharer ?? name });
     }
     if (body.action === "new") {
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
         name, phone, birth: str(body.birth, 12) || undefined, gender: str(body.gender, 2) || undefined, region: str(body.region, 20) || undefined,
         paths, referrer: str(body.referrer, 20) || undefined, privacy: true, care, proc, terms: true, sign, branch: branch.id, at,
       });
-      await recordAttendance(todayKst(now), { at, branch: branch.id, name, kind: "new", terms: "now", care, proc });
+      await recordAttendance(todayKst(now), { at, branch: branch.id, name, kind: "new", terms: "now", care, proc, phone });
       return NextResponse.json({ ok: true, name });
     }
     return NextResponse.json({ error: "bad action" }, { status: 400 });

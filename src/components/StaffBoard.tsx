@@ -595,49 +595,122 @@ type AgreeRes = { version: string; agreed: { name: string; trainer: string; at: 
 // ---- 출석 (2026-12-29 대표): 매장 태블릿 /출석 기록 ----
 type AttRow = { at: string; branch: string; name: string; kind: "member" | "new"; sharer?: string; trainer?: string; terms?: "already" | "now"; care?: "ok" | "ask"; proc?: "ok" | "ask" };
 function Attendance({ staffKey }: { staffKey: string }) {
+  const [mode, setMode] = useState<"day" | "member" | "new">("day");
   const [date, setDate] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
   const [rows, setRows] = useState<AttRow[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
+  const [q, setQ] = useState("");
+  const [people, setPeople] = useState<Person[] | null>(null);
+  const [cs, setCs] = useState<NewItem[] | null>(null);
+  const [csShow, setCsShow] = useState<"all" | "member" | "once">("all");
+  const get = useCallback((qs: string) => fetch(`/api/staff/checkin?${qs}`, { headers: { "x-staff-key": staffKey } }).then((r) => r.json()), [staffKey]);
   useEffect(() => {
+    if (mode !== "day") return;
     setRows(null); setErr("");
-    fetch(`/api/staff/checkin?date=${date}`, { headers: { "x-staff-key": staffKey } })
-      .then((r) => r.json())
-      .then((j) => (j.error ? setErr(j.error) : (setRows(j.rows), setNames(j.names ?? {}))))
-      .catch(() => setErr("출석 기록을 불러오지 못했어요."));
-  }, [staffKey, date]);
+    get(`date=${date}`).then((j) => (j.error ? setErr(j.error) : (setRows(j.rows), setNames(j.names ?? {})))).catch(() => setErr("출석 기록을 불러오지 못했어요."));
+  }, [get, date, mode]);
+  useEffect(() => {
+    if (mode !== "new" || cs) return;
+    get("consents=1").then((j) => (j.error ? setErr(j.error) : (setCs(j.items), setNames(j.names ?? {})))).catch(() => setErr("동의서를 불러오지 못했어요."));
+  }, [get, mode, cs]);
+  const search = () => { if (!q.trim()) return; setPeople(null); setErr(""); get(`q=${encodeURIComponent(q.trim())}`).then((j) => (j.error ? setErr(j.error) : (setPeople(j.people), setNames(j.names ?? {})))).catch(() => setErr("검색하지 못했어요.")); };
+  const csv = async () => {
+    const month = date.slice(0, 7);
+    const r = await fetch(`/api/staff/checkin?month=${month}`, { headers: { "x-staff-key": staffKey } });
+    if (!r.ok) return setErr("내려받지 못했어요.");
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a"); a.href = url; a.download = `온기_출석_${month}.csv`; a.click(); URL.revokeObjectURL(url);
+  };
   const hm = (iso: string) => iso.slice(11, 16);
+  const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
   const branches = [...new Set((rows ?? []).map((r) => r.branch))];
+  const csList = (cs ?? []).filter((c) => csShow === "all" || (csShow === "member" ? c.member : !c.member));
   return (
     <>
-      <p className="vnote">매장 태블릿(<b>www.온기.com/출석</b>)에서 찍은 출석이에요. 신규 고객은 사전 동의서와 이용 약관에 동의한 뒤 출석돼요.</p>
-      <div className="toolbar"><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
+      <p className="vnote">매장 태블릿(<b>www.온기.com/출석</b>)에서 찍은 출석이에요. 기록은 1년 보관돼요.</p>
+      <div className="toolbar">
+        <button className="btn-ghost" aria-pressed={mode === "day"} onClick={() => setMode("day")}>날짜별</button>
+        <button className="btn-ghost" aria-pressed={mode === "member"} onClick={() => setMode("member")}>회원별</button>
+        <button className="btn-ghost" aria-pressed={mode === "new"} onClick={() => setMode("new")}>신규 동의서</button>
+      </div>
       {err && <div className="err">{err}</div>}
-      {rows && !rows.length && <p className="vnote">이 날 출석 기록이 없어요.</p>}
-      {branches.map((b) => {
-        const list = (rows ?? []).filter((r) => r.branch === b);
-        return (
-          <div key={b} className="branch visits">
-            <h3>{names[b] ?? b} <small>{list.length}명 (신규 {list.filter((r) => r.kind === "new").length})</small></h3>
+      {mode === "day" && (
+        <>
+          <div className="toolbar">
+            <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+            <button className="btn-ghost" onClick={csv}>{Number(date.slice(5, 7))}월 엑셀 내려받기</button>
+          </div>
+          {rows && !rows.length && <p className="vnote">이 날 출석 기록이 없어요.</p>}
+          {branches.map((b) => {
+            const list = (rows ?? []).filter((r) => r.branch === b);
+            return (
+              <div key={b} className="branch visits">
+                <h3>{names[b] ?? b} <small>{list.length}명 (신규 {list.filter((r) => r.kind === "new").length})</small></h3>
+                <ul className="sc-list">
+                  {list.map((r, i) => (
+                    <li key={r.at + i}>
+                      <b>{hm(r.at)} {r.name}</b>
+                      <small>
+                        {r.kind === "new" ? "🆕 신규 · 동의서 작성" : `회원${r.trainer ? ` · ${r.trainer}` : ""}${r.sharer ? ` · ${r.sharer} 공유` : ""}`}
+                        {r.terms === "now" && r.kind === "member" ? " · 약관 오늘 동의" : ""}
+                        {r.care === "ask" ? " · ⚠️ 사전 동의 설명 요청" : ""}
+                        {r.proc === "ask" ? " · ⚠️ 진행 전 상담 요청" : ""}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </>
+      )}
+      {mode === "member" && (
+        <>
+          <div className="toolbar">
+            <input placeholder="회원 이름" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} />
+            <button className="btn-ghost" onClick={search}>검색</button>
+          </div>
+          {people && !people.length && <p className="vnote">유효 회원 중에 그 이름이 없어요.</p>}
+          {(people ?? []).map((p) => (
+            <div key={p.id + p.name} className="branch visits">
+              <h3>{p.name} <small>{p.trainer}{p.owner ? ` · ${p.owner} 공유` : ""} · 출석 {p.visits.length}회</small></h3>
+              {p.visits.length ? (
+                <ul className="sc-list">{p.visits.map((v) => <li key={v.at}><b>{md(v.at)} {hm(v.at)}</b><small>{names[v.branch] ?? v.branch}</small></li>)}</ul>
+              ) : <p className="vnote">아직 출석 기록이 없어요.</p>}
+            </div>
+          ))}
+        </>
+      )}
+      {mode === "new" && (
+        <>
+          <p className="vnote">태블릿 &ldquo;처음 왔어요&rdquo;로 동의서를 낸 분이에요. 노션 유효 회원 리스트에 같은 이름·번호가 있으면 <b>회원 등록</b>, 없으면 <b>첫 방문만</b>으로 보여요. 마지막 작성일로부터 1년 뒤 자동 삭제돼요.</p>
+          {cs && (
+            <div className="toolbar">
+              <button className="btn-ghost" aria-pressed={csShow === "all"} onClick={() => setCsShow("all")}>전체 {cs.length}</button>
+              <button className="btn-ghost" aria-pressed={csShow === "member"} onClick={() => setCsShow("member")}>회원 등록 {cs.filter((c) => c.member).length}</button>
+              <button className="btn-ghost" aria-pressed={csShow === "once"} onClick={() => setCsShow("once")}>첫 방문만 {cs.filter((c) => !c.member).length}</button>
+              <button className="btn-ghost" onClick={() => setCs(null)}>새로고침</button>
+            </div>
+          )}
+          {cs && !csList.length && <p className="vnote">해당하는 기록이 없어요.</p>}
+          {!!csList.length && (
             <ul className="sc-list">
-              {list.map((r, i) => (
-                <li key={r.at + i}>
-                  <b>{hm(r.at)} {r.name}</b>
-                  <small>
-                    {r.kind === "new" ? "🆕 신규 · 동의서 작성" : `회원${r.trainer ? ` · ${r.trainer}` : ""}${r.sharer ? ` · ${r.sharer} 공유` : ""}`}
-                    {r.terms === "now" && r.kind === "member" ? " · 약관 오늘 동의" : ""}
-                    {r.care === "ask" ? " · ⚠️ 사전 동의 설명 요청" : ""}
-                    {r.proc === "ask" ? " · ⚠️ 진행 전 상담 요청" : ""}
-                  </small>
+              {csList.map((c) => (
+                <li key={c.phone + c.at}>
+                  <b>{c.name} <small>{c.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")}</small></b>
+                  <small>{md(c.at)} · {names[c.branch] ?? c.branch} · {c.member ? "✅ 회원 등록" : "첫 방문만"}{c.paths.length ? ` · ${c.paths.join(", ")}` : ""}{c.referrer ? ` (소개: ${c.referrer})` : ""}{c.care === "ask" ? " · ⚠️ 설명 요청" : ""}</small>
                 </li>
               ))}
             </ul>
-          </div>
-        );
-      })}
+          )}
+        </>
+      )}
     </>
   );
 }
+type Person = { id: string; name: string; trainer: string; owner?: string; visits: { at: string; branch: string }[] };
+type NewItem = { name: string; phone: string; at: string; branch: string; paths: string[]; referrer: string; care: "ok" | "ask"; member: boolean };
 
 function TermsAgree({ staffKey }: { staffKey: string }) {
   const [res, setRes] = useState<AgreeRes | null>(null);
