@@ -236,7 +236,7 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
         {step === 0 && (
           <>
             <h2>온기 근막이완 고객 상담 및 사전 동의서</h2>
-            <p className="ck-note">관리 전 건강 상태와 주의사항은 담당 선생님이 다시 확인해요. 질환명·복용약 등 자세한 건강정보는 여기에 적지 마시고 선생님께 직접 알려 주세요.</p>
+            <p className="ck-note">관리 전 건강 상태와 주의사항은 담당 선생님이 다시 확인해요.</p>
             <dl className="ck-dl">
               <dt>수집·이용 주체</dt><dd>온기 근막이완</dd>
               <dt>목적</dt><dd>예약 고객 확인, 사전 상담 준비 및 고객 이력 관리</dd>
