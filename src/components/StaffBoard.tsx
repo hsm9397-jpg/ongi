@@ -626,7 +626,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
                   <small>
                     {r.kind === "new" ? "🆕 신규 · 동의서 작성" : `회원${r.trainer ? ` · ${r.trainer}` : ""}${r.sharer ? ` · ${r.sharer} 공유` : ""}`}
                     {r.terms === "now" && r.kind === "member" ? " · 약관 오늘 동의" : ""}
-                    {r.care === "ask" ? " · ⚠️ 이용 안내 설명 요청" : ""}
+                    {r.care === "ask" ? " · ⚠️ 사전 동의 설명 요청" : ""}
                     {r.proc === "ask" ? " · ⚠️ 진행 전 상담 요청" : ""}
                   </small>
                 </li>

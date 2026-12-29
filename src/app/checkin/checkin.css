@@ -90,3 +90,5 @@
 .ck-main{justify-content:flex-start;gap:0;padding-bottom:8vh}
 .ck-logozone{flex:1;display:flex;align-items:center;justify-content:center;width:100%}
 .ck-biglogo,.ck-main .ck-biglogo{margin:0}
+.ck-full{margin:6px 0 14px;font-size:16px}
+.ck-full summary{color:#8c6849;text-decoration:underline;cursor:pointer;padding:8px 0}
