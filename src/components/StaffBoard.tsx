@@ -83,7 +83,7 @@ export default function StaffBoard() {
 
   return (
     <>
-      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의" : tab === "checkin" ? "출석" : "지점 스케줄"}</h1></div>
+      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의(홈페이지)" : tab === "checkin" ? "출석" : "지점 스케줄"}</h1></div>
       <nav className="staff-tabs" aria-label="직원 화면 메뉴">
         <button aria-pressed={tab === "main"} onClick={() => setTab("main")}>예약 현황 · 알림톡</button>
         <button aria-pressed={tab === "insight"} onClick={() => setTab("insight")}>인사이트</button>
@@ -91,7 +91,7 @@ export default function StaffBoard() {
         <button aria-pressed={tab === "voc"} onClick={() => setTab("voc")}>고객의 소리</button>
         <button aria-pressed={tab === "sessions"} onClick={() => setTab("sessions")}>회차 점검</button>
         <button aria-pressed={tab === "checkin"} onClick={() => setTab("checkin")}>출석</button>
-        <button aria-pressed={tab === "terms"} onClick={() => setTab("terms")}>약관 동의</button>
+        <button aria-pressed={tab === "terms"} onClick={() => setTab("terms")}>약관 동의(홈페이지)</button>
       </nav>
       {tab === "board" ? (
         <StaffPosts staffKey={key} />
@@ -636,22 +636,27 @@ function Attendance({ staffKey }: { staffKey: string }) {
   return (
     <>
       <p className="vnote">매장 태블릿(<b>www.온기.com/출석</b>)에서 찍은 출석이에요. 기록은 1년 보관돼요.</p>
-      {/* 2026-12-29 대표: 기존 회원 출석(날짜별·회원별) / 신규 동의서 / 약관 동의 */}
-      <div className="toolbar">
-        <button className="btn-ghost" aria-pressed={mode === "day" || mode === "member"} onClick={() => setMode("day")}>기존 회원 출석</button>
-        <button className="btn-ghost" aria-pressed={mode === "new"} onClick={() => setMode("new")}>신규 동의서</button>
-        <button className="btn-ghost" aria-pressed={mode === "terms"} onClick={() => setMode("terms")}>약관 동의</button>
-      </div>
-      {(mode === "day" || mode === "member") && (
-        <div className="toolbar">
-          <button className="btn-ghost" aria-pressed={mode === "day"} onClick={() => setMode("day")}>날짜별</button>
-          <button className="btn-ghost" aria-pressed={mode === "member"} onClick={() => setMode("member")}>회원별</button>
+      {/* 2026-12-29 대표: [기존 회원 출석: 날짜별·회원별] [동의서: 신규 동의서·약관 동의(태블릿)] 두 박스를 나란히 */}
+      <div className="att-groups">
+        <div className="att-box">
+          <span>기존 회원 출석</span>
+          <div>
+            <button className="att-btn" aria-pressed={mode === "day"} onClick={() => setMode("day")}>날짜별</button>
+            <button className="att-btn" aria-pressed={mode === "member"} onClick={() => setMode("member")}>회원별</button>
+          </div>
         </div>
-      )}
+        <div className="att-box">
+          <span>동의서</span>
+          <div>
+            <button className="att-btn" aria-pressed={mode === "new"} onClick={() => setMode("new")}>신규 동의서</button>
+            <button className="att-btn" aria-pressed={mode === "terms"} onClick={() => setMode("terms")}>약관 동의(태블릿)</button>
+          </div>
+        </div>
+      </div>
       {err && <div className="err">{err}</div>}
       {mode === "day" && (
         <>
-          <div className="toolbar">
+          <div className="toolbar att-tools">
             <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
             <button className="btn-ghost" onClick={csv}>{Number(date.slice(5, 7))}월 엑셀 내려받기</button>
           </div>
@@ -681,7 +686,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
       )}
       {mode === "member" && (
         <>
-          <div className="toolbar">
+          <div className="toolbar att-tools">
             <input placeholder="회원 이름" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} />
             <button className="btn-ghost" onClick={search}>검색</button>
           </div>
@@ -700,7 +705,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
         <>
           <p className="vnote">태블릿 &ldquo;처음 왔어요&rdquo;로 동의서를 낸 분이에요. 노션 유효 회원 리스트에 같은 이름·번호가 있으면 <b>회원 등록</b>, 없으면 <b>첫 방문만</b>으로 보여요. 마지막 작성일로부터 1년 뒤 자동 삭제돼요.</p>
           {cs && (
-            <div className="toolbar">
+            <div className="toolbar att-tools">
               <button className="btn-ghost" aria-pressed={csShow === "all"} onClick={() => setCsShow("all")}>전체 {cs.length}</button>
               <button className="btn-ghost" aria-pressed={csShow === "member"} onClick={() => setCsShow("member")}>회원 등록 {cs.filter((c) => c.member).length}</button>
               <button className="btn-ghost" aria-pressed={csShow === "once"} onClick={() => setCsShow("once")}>첫 방문만 {cs.filter((c) => !c.member).length}</button>
@@ -722,8 +727,8 @@ function Attendance({ staffKey }: { staffKey: string }) {
       )}
       {mode === "terms" && (
         <>
-          <p className="vnote">태블릿 첫 화면의 작은 <b>이용 약관</b>(직원용)에서 등록할 때 동의한 분이에요. 1년 보관돼요. 홈페이지 회원 페이지에서 동의한 기록은 위쪽 <b>약관 동의</b> 탭에 있어요.</p>
-          {tm && <div className="toolbar"><span className="vnote">총 {tm.length}명</span><button className="btn-ghost" onClick={() => setTm(null)}>새로고침</button></div>}
+          <p className="vnote">태블릿 첫 화면의 작은 <b>이용 약관</b>(직원용)에서 등록할 때 동의한 분이에요. 1년 보관돼요. 홈페이지 회원 페이지에서 동의한 기록은 위쪽 <b>약관 동의(홈페이지)</b> 탭에 있어요.</p>
+          {tm && <div className="toolbar att-tools"><span className="vnote">총 {tm.length}명</span><button className="btn-ghost" onClick={() => setTm(null)}>새로고침</button></div>}
           {tm && !tm.length && <p className="vnote">아직 기록이 없어요.</p>}
           {!!tm?.length && (
             <ul className="sc-list">

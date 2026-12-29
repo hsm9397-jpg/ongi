@@ -993,3 +993,12 @@ details.contra-first[open] .contra-more{display:none}
 .ins-daily th,.ins-daily td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
 .ins-daily th:first-child,.ins-daily td:first-child,.ins-daily th:last-child,.ins-daily td:last-child{text-align:left}
 .ins-daily th{color:var(--muted);font-weight:600;font-size:12px}
+
+/* 직원 화면 출석 탭 분류 (2026-12-29) */
+.att-groups{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 18px}
+.att-box{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid rgba(140,104,73,.28);border-radius:16px;background:rgba(255,255,255,.55)}
+.att-box>span{font-size:13px;font-weight:700;color:#8c6849}
+.att-box>div{display:flex;gap:8px}
+.att-btn{border:1px solid rgba(140,104,73,.45);background:transparent;color:#5a3f2d;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer}
+.att-btn[aria-pressed="true"]{background:#8c6849;border-color:#8c6849;color:#fff}
+.toolbar.att-tools{justify-content:flex-start}
