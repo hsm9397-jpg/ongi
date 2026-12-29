@@ -133,3 +133,7 @@
 .ck-bankbox{margin:22px auto;padding:22px;border:1.5px solid rgba(140,104,73,.35);border-radius:20px;max-width:520px}
 .ck-bankbox p{margin:4px 0;font-size:20px}
 .ck-bankbox b{display:block;font-size:30px;letter-spacing:.5px;color:#3a2a20;margin:8px 0}
+.ck-pbox{border:1.5px solid rgba(140,104,73,.3);border-radius:20px;padding:18px 22px 8px;background:rgba(255,255,255,.35)}
+.ck-pbox li:last-child{border-bottom:0}
+.ck-big-text .ck-em,.ck-em{color:#b4673f;font-weight:700;font-size:19px;line-height:1.6;margin:8px 0 12px}
+.ck-pbox .ck-note{margin:8px 0 0}

@@ -46,21 +46,23 @@ export default function KioskRegister({ ckey, bank, branch, onHome }: { ckey: st
       <div className="ck-scroll ck-big-text" ref={rd.ref} onScroll={rd.onScroll}>
         {step === 0 && (
           <div className="ck-price">
+            {/* 2026-12-29 대표: 근막이완·금액권 박스 구분, 안내 문구 주황 강조 */}
             {packages.map((p) => (
-              <section key={p.title}>
-                <h3>{p.title}</h3>
+              <section key={p.title} className="ck-pbox">
+                <h3>{p.title} <small>횟수 방식</small></h3>
                 <ul>{p.items.map((it) => <li key={it.name}><span>{it.name}</span><b>{it.price}</b>{"note" in it && it.note ? <small>{String(it.note)}</small> : null}</li>)}</ul>
+                <p className="ck-em">1회당 1주의 환불 가능 기한이 주어집니다. (예: 10회 → 10주)<br />사용 기한이 없으며, 비용 없이 양도할 수 있습니다.</p>
               </section>
             ))}
-            <section>
+            <section className="ck-pbox">
               <h3>{w.title} <small>{w.sub}</small></h3>
               <ul>
                 <li><span>결제 {w.pay}</span><b>총 {w.total}</b><small>{w.bonus}</small></li>
                 {w.deduct.filter(([a]) => a !== "PT").map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}
               </ul>
-              <p className="ck-note">{[...w.perks, ...w.terms].join(" · ")}</p>
+              <p className="ck-note">이용 기간 15개월 · 가족·지인과 함께 사용 가능</p>
+              <p className="ck-em">스케줄 고정 가능 · 기간 경과 후에도 금액 소멸 없음 (혜택만 소멸)</p>
             </section>
-            {PRICES.packageNote.map((t) => <p key={t} className="ck-note">{t}</p>)}
             <p className="ck-note"><b>{PRICES.vat}</b></p>
           </div>
         )}
