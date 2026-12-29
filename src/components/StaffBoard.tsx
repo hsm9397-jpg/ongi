@@ -595,7 +595,8 @@ type AgreeRes = { version: string; agreed: { name: string; trainer: string; at: 
 // ---- 출석 (2026-12-29 대표): 매장 태블릿 /출석 기록 ----
 type AttRow = { at: string; branch: string; name: string; kind: "member" | "new"; sharer?: string; trainer?: string; terms?: "already" | "now"; care?: "ok" | "ask"; proc?: "ok" | "ask" };
 function Attendance({ staffKey }: { staffKey: string }) {
-  const [mode, setMode] = useState<"day" | "member" | "new">("day");
+  const [mode, setMode] = useState<"day" | "member" | "new" | "terms">("day");
+  const [tm, setTm] = useState<TermItem[] | null>(null);
   const [date, setDate] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
   const [rows, setRows] = useState<AttRow[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -614,6 +615,10 @@ function Attendance({ staffKey }: { staffKey: string }) {
     if (mode !== "new" || cs) return;
     get("consents=1").then((j) => (j.error ? setErr(j.error) : (setCs(j.items), setNames(j.names ?? {})))).catch(() => setErr("동의서를 불러오지 못했어요."));
   }, [get, mode, cs]);
+  useEffect(() => {
+    if (mode !== "terms" || tm) return;
+    get("terms=1").then((j) => (j.error ? setErr(j.error) : (setTm(j.items), setNames(j.names ?? {})))).catch(() => setErr("약관 동의 기록을 불러오지 못했어요."));
+  }, [get, mode, tm]);
   const search = () => { if (!q.trim()) return; setPeople(null); setErr(""); get(`q=${encodeURIComponent(q.trim())}`).then((j) => (j.error ? setErr(j.error) : (setPeople(j.people), setNames(j.names ?? {})))).catch(() => setErr("검색하지 못했어요.")); };
   const csv = async () => {
     const month = date.slice(0, 7);
@@ -624,16 +629,25 @@ function Attendance({ staffKey }: { staffKey: string }) {
   };
   const hm = (iso: string) => iso.slice(11, 16);
   const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
-  const branches = [...new Set((rows ?? []).map((r) => r.branch))];
+  const memRows = (rows ?? []).filter((r) => r.kind === "member");
+  const branches = [...new Set(memRows.map((r) => r.branch))];
+  const fmtPhone = (p: string) => p.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3");
   const csList = (cs ?? []).filter((c) => csShow === "all" || (csShow === "member" ? c.member : !c.member));
   return (
     <>
       <p className="vnote">매장 태블릿(<b>www.온기.com/출석</b>)에서 찍은 출석이에요. 기록은 1년 보관돼요.</p>
+      {/* 2026-12-29 대표: 기존 회원 출석(날짜별·회원별) / 신규 동의서 / 약관 동의 */}
       <div className="toolbar">
-        <button className="btn-ghost" aria-pressed={mode === "day"} onClick={() => setMode("day")}>날짜별</button>
-        <button className="btn-ghost" aria-pressed={mode === "member"} onClick={() => setMode("member")}>회원별</button>
+        <button className="btn-ghost" aria-pressed={mode === "day" || mode === "member"} onClick={() => setMode("day")}>기존 회원 출석</button>
         <button className="btn-ghost" aria-pressed={mode === "new"} onClick={() => setMode("new")}>신규 동의서</button>
+        <button className="btn-ghost" aria-pressed={mode === "terms"} onClick={() => setMode("terms")}>약관 동의</button>
       </div>
+      {(mode === "day" || mode === "member") && (
+        <div className="toolbar">
+          <button className="btn-ghost" aria-pressed={mode === "day"} onClick={() => setMode("day")}>날짜별</button>
+          <button className="btn-ghost" aria-pressed={mode === "member"} onClick={() => setMode("member")}>회원별</button>
+        </div>
+      )}
       {err && <div className="err">{err}</div>}
       {mode === "day" && (
         <>
@@ -641,12 +655,12 @@ function Attendance({ staffKey }: { staffKey: string }) {
             <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
             <button className="btn-ghost" onClick={csv}>{Number(date.slice(5, 7))}월 엑셀 내려받기</button>
           </div>
-          {rows && !rows.length && <p className="vnote">이 날 출석 기록이 없어요.</p>}
+          {rows && !memRows.length && <p className="vnote">이 날 회원 출석 기록이 없어요.</p>}
           {branches.map((b) => {
-            const list = (rows ?? []).filter((r) => r.branch === b);
+            const list = memRows.filter((r) => r.branch === b);
             return (
               <div key={b} className="branch visits">
-                <h3>{names[b] ?? b} <small>{list.length}명 (신규 {list.filter((r) => r.kind === "new").length})</small></h3>
+                <h3>{names[b] ?? b} <small>{list.length}명</small></h3>
                 <ul className="sc-list">
                   {list.map((r, i) => (
                     <li key={r.at + i}>
@@ -698,8 +712,25 @@ function Attendance({ staffKey }: { staffKey: string }) {
             <ul className="sc-list">
               {csList.map((c) => (
                 <li key={c.phone + c.at}>
-                  <b>{c.name} <small>{c.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")}</small></b>
-                  <small>{md(c.at)} · {names[c.branch] ?? c.branch} · {c.member ? "✅ 회원 등록" : "첫 방문만"}{c.paths.length ? ` · ${c.paths.join(", ")}` : ""}{c.referrer ? ` (소개: ${c.referrer})` : ""}{c.care === "ask" ? " · ⚠️ 설명 요청" : ""}{c.termsAt ? ` · 약관 동의 ${md(c.termsAt)}` : ""}</small>
+                  <b>{c.name} <small>{fmtPhone(c.phone)}</small></b>
+                  <small>{md(c.at)} · {names[c.branch] ?? c.branch} · {c.member ? "✅ 회원 등록" : "첫 방문만"}{c.paths.length ? ` · ${c.paths.join(", ")}` : ""}{c.referrer ? ` (소개: ${c.referrer})` : ""}{c.care === "ask" ? " · ⚠️ 설명 요청" : ""}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {mode === "terms" && (
+        <>
+          <p className="vnote">태블릿 첫 화면의 작은 <b>이용 약관</b>(직원용)에서 등록할 때 동의한 분이에요. 1년 보관돼요. 홈페이지 회원 페이지에서 동의한 기록은 위쪽 <b>약관 동의</b> 탭에 있어요.</p>
+          {tm && <div className="toolbar"><span className="vnote">총 {tm.length}명</span><button className="btn-ghost" onClick={() => setTm(null)}>새로고침</button></div>}
+          {tm && !tm.length && <p className="vnote">아직 기록이 없어요.</p>}
+          {!!tm?.length && (
+            <ul className="sc-list">
+              {tm.map((t) => (
+                <li key={t.phone + t.at}>
+                  <b>{t.name} <small>{fmtPhone(t.phone)}</small></b>
+                  <small>{md(t.at)} {hm(t.at)} · {names[t.branch] ?? t.branch} · {t.member ? "✅ 노션 회원 확인" : "노션 회원 리스트에 아직 없음"}</small>
                 </li>
               ))}
             </ul>
@@ -710,7 +741,8 @@ function Attendance({ staffKey }: { staffKey: string }) {
   );
 }
 type Person = { id: string; name: string; trainer: string; owner?: string; visits: { at: string; branch: string }[] };
-type NewItem = { termsAt?: string; name: string; phone: string; at: string; branch: string; paths: string[]; referrer: string; care: "ok" | "ask"; member: boolean };
+type TermItem = { name: string; phone: string; branch: string; at: string; member: boolean };
+type NewItem = { name: string; phone: string; at: string; branch: string; paths: string[]; referrer: string; care: "ok" | "ask"; member: boolean };
 
 function TermsAgree({ staffKey }: { staffKey: string }) {
   const [res, setRes] = useState<AgreeRes | null>(null);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { staffAuthorized } from "@/lib/staffAuth";
 import { BRANCHES } from "@/config/branches";
-import { readAttendance, readAttendanceDays, readConsents, readMemberAttendance } from "@/lib/checkin";
+import { readAttendance, readAttendanceDays, readConsents, readMemberAttendance, readRegTerms } from "@/lib/checkin";
 import { phonesFor, validMembers } from "@/lib/members";
 import { isValidDate, todayKst } from "@/lib/time";
 
@@ -39,12 +39,21 @@ export async function GET(req: Request) {
       for (const r of rows) lines.push([r.at.slice(0, 10), r.at.slice(11, 16), bn[r.branch] ?? r.branch, r.name, r.kind === "new" ? "신규" : "회원", r.trainer ?? "", r.sharer ?? "", r.terms === "now" ? "출석 때 동의" : ""].map(esc).join(","));
       return new NextResponse("\uFEFF" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store" } });
     }
+    if (u.get("terms")) {
+      const [rt, list] = await Promise.all([readRegTerms(), validMembers()]);
+      const valid = new Set((list ?? []).flatMap((m) => [m.name, ...(m.sharers ?? []).map((x) => x.name)]));
+      const items = await Promise.all(rt.map(async (r) => ({
+        ...r,
+        member: valid.has(r.name) && (process.env.DEMO_MODE === "1" || (await phonesFor(r.name).catch(() => [] as string[])).includes(r.phone)),
+      })));
+      return NextResponse.json({ items, names: names() }, NO);
+    }
     if (u.get("consents")) {
       const [cs, list] = await Promise.all([readConsents(), validMembers()]);
       const valid = new Set((list ?? []).flatMap((m) => [m.name, ...(m.sharers ?? []).map((x) => x.name)]));
       const items = await Promise.all(cs.map(async (c) => {
         const member = valid.has(c.name) && (process.env.DEMO_MODE === "1" || (await phonesFor(c.name).catch(() => [] as string[])).includes(c.phone));
-        return { name: c.name, phone: c.phone, at: c.at, branch: c.branch, paths: c.paths ?? [], referrer: c.referrer ?? "", care: c.care, termsAt: c.termsAt ?? "", member };
+        return { name: c.name, phone: c.phone, at: c.at, branch: c.branch, paths: c.paths ?? [], referrer: c.referrer ?? "", care: c.care, member };
       }));
       return NextResponse.json({ items, names: names() }, NO);
     }
