@@ -137,3 +137,7 @@
 .ck-pbox li:last-child{border-bottom:0}
 .ck-big-text .ck-em,.ck-em{color:#b4673f;font-weight:700;font-size:19px;line-height:1.6;margin:8px 0 12px}
 .ck-pbox .ck-note{margin:8px 0 0}
+.ck-pay{text-align:left;max-width:560px;margin:20px auto;padding-left:34px;font-size:24px;line-height:1.5}
+.ck-pay li{margin:0 0 18px;font-weight:700;color:#3a2a20}
+.ck-pay small{font-size:19px;font-weight:500;color:#8c6849;margin-left:8px}
+.ck-pay .ck-bankbox{margin:10px 0 0;font-weight:400;text-align:center}

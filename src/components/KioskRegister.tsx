@@ -6,12 +6,12 @@ import { post, useReadEnd, CheckItem } from "./CheckinKiosk";
 
 // 직원용 등록 안내 (2026-12-29 대표): 첫 화면 오른쪽 아래 작은 "이용 약관" → 금액 → 이용 약관 동의 → 계좌 안내
 // 처음 온 고객에게는 약관을 보여주지 않고, 등록(결제)할 때만 직원이 이 화면을 띄운다.
-const STEPS = ["서비스 금액", "이용 약관", "계좌 안내"];
+const STEPS = ["서비스 금액", "이용 약관", "결제 방식"];
 // 본점(1호점) 근막이완은 2027-01-01부터 신규 회원 금액 (MainPriceNote와 같음)
 const MAIN_FROM = Date.parse("2027-01-01T00:00:00+09:00");
 const MAIN_2027 = [{ name: "1회", price: "13.2만원" }, { name: "5회", price: "60.5만원" }, { name: "10회", price: "110만원" }];
 
-export default function KioskRegister({ ckey, bank, branch, onHome }: { ckey: string | null; bank: string; branch: string; onHome: () => void }) {
+export default function KioskRegister({ ckey, branch, onHome }: { ckey: string | null; branch: string; onHome: () => void }) {
   const [step, setStep] = useState(0);
   const [chk, setChk] = useState<Record<string, boolean>>({});
   const [name, setName] = useState("");
@@ -37,7 +37,6 @@ export default function KioskRegister({ ckey, bank, branch, onHome }: { ckey: st
     items: (branch === "main" && now >= MAIN_FROM && p.title.startsWith("근막이완") ? MAIN_2027 : p.items).filter((it) => !it.name.startsWith("첫 방문")),
   }));
   const w = PRICES.wallet;
-  const banks = bank.split(/\n|;/).map((l) => l.split("|").map((x) => x.trim())).filter((l) => l[0]);
 
   return (
     <div className="ck-card">
@@ -84,11 +83,16 @@ export default function KioskRegister({ ckey, bank, branch, onHome }: { ckey: st
         )}
         {step === 2 && (
           <div className="ck-bank">
-            <h2>입금 계좌 안내</h2>
-            {banks.length ? banks.map((l, i) => (
-              <div key={i} className="ck-bankbox"><p>{l[0]}</p><b>{l[1] ?? ""}</b>{l[2] && <p>예금주 {l[2]}</p>}</div>
-            )) : <p className="ck-note">계좌 정보는 선생님께 문의해 주세요.</p>}
-            <p className="ck-note">입금하신 뒤 선생님께 말씀해 주세요. 감사합니다.</p>
+            {/* 2026-12-29 대표 */}
+            <h2>결제 방식</h2>
+            <ol className="ck-pay">
+              <li>카드 결제</li>
+              <li>서울페이</li>
+              <li>계좌 이체
+                <div className="ck-bankbox"><p>우리은행</p><b>1005-904-902579</b><p>예금주 현승민 (온기 근막이완)</p></div>
+              </li>
+              <li>현금 <small>현금영수증 발행</small></li>
+            </ol>
           </div>
         )}
       </div>

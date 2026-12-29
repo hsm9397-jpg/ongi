@@ -24,7 +24,7 @@ export async function post(body: object) {
   return j;
 }
 
-export default function CheckinKiosk({ branches, banks }: { branches: B[]; banks: Record<string, string> }) {
+export default function CheckinKiosk({ branches }: { branches: B[] }) {
   const [key, setKey] = useState<string | null>(null);
   const branch = key?.split(".")[0] ?? null;
   const setBranch = setKey;
@@ -90,7 +90,6 @@ export default function CheckinKiosk({ branches, banks }: { branches: B[]; banks
     draggable: false,
   };
   void bname;
-  const bank = banks[branch] ?? banks["*"] ?? "";
   const run = async (fn: () => Promise<void>) => {
     setBusy(true); setErr("");
     try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -143,7 +142,7 @@ export default function CheckinKiosk({ branches, banks }: { branches: B[]; banks
         const j = await post({ action: "new", key, ...f });
         setSc({ s: "done", name: j.name, kind: "new" });
       })} />}
-      {sc.s === "reg" && <KioskRegister ckey={key} bank={bank} branch={branch} onHome={home} />}
+      {sc.s === "reg" && <KioskRegister ckey={key} branch={branch} onHome={home} />}
       {sc.s === "done" && (
         <div className="ck-card ck-center ck-done" onClick={home}>
           <div className="ck-check">✓</div>
