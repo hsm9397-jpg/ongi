@@ -72,3 +72,17 @@
 .ck-names{display:flex;flex-direction:column;gap:16px;width:100%;max-width:520px}
 .ck-name{font-size:40px;padding:30px 24px;border-radius:22px;letter-spacing:2px}
 .ck-link-big{font-size:22px;padding:16px;margin-top:8px}
+/* 세로 태블릿 (2026-12-29 대표: 세로 버전) */
+@media (orientation:portrait){
+  .ck-main{gap:28px}
+  .ck-biglogo{width:min(240px,34vw);margin-bottom:48px}
+  .ck-two{grid-template-columns:1fr;gap:24px;max-width:640px}
+  .ck-big{min-height:200px}
+  .ck-big b{font-size:44px}
+  .ck-card{max-width:680px}
+  .ck-pad{grid-template-columns:repeat(3,140px);gap:16px}
+  .ck-pad button{height:110px;font-size:40px}
+  .ck-dots span{width:76px;height:88px;font-size:42px}
+  .ck-card h2{font-size:28px}
+  .ck-row{grid-template-columns:1fr 1.6fr}
+}

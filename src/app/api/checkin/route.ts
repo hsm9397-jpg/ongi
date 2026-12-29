@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { BRANCHES } from "@/config/branches";
 import { memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
-import { findAnyByLast4, recordAttendance, saveConsent } from "@/lib/checkin";
+import { kioskToken, readKioskToken, findAnyByLast4, recordAttendance, saveConsent } from "@/lib/checkin";
 import { hasAgreed, recordAgree } from "@/lib/termsLog";
 import { todayKst, toKstIso } from "@/lib/time";
 import { cleanName, clientIp, digitsOnly, tooMany } from "@/lib/validate";
@@ -13,8 +13,16 @@ const str = (v: unknown, n = 30) => (typeof v === "string" ? v.replace(/[\r\n\t]
 /** 매장 태블릿 출석: action = find(뒷번호) | member(회원 출석) | new(신규 동의 + 출석) */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const branch = BRANCHES.find((b) => b.id === body.branch);
-  if (!branch) return NextResponse.json({ error: "지점을 먼저 골라 주세요." }, { status: 400 });
+  // 태블릿 등록: 직원 비밀번호 1번 → 기기 열쇠
+  if (body.action === "register") {
+    if (tooMany(`ckreg:${clientIp(req)}`, 10)) return NextResponse.json({ error: "잠시 후 다시 시도해 주세요." }, { status: 429 });
+    const want = process.env.STAFF_PASSWORD ?? "";
+    const b = BRANCHES.find((x) => x.id === body.branch);
+    if (!b || !want || body.password !== want) return NextResponse.json({ error: "비밀번호가 맞지 않아요." }, { status: 401 });
+    return NextResponse.json({ key: kioskToken(b.id) });
+  }
+  const branch = BRANCHES.find((b) => b.id === readKioskToken(body.key));
+  if (!branch) return NextResponse.json({ error: "태블릿 등록이 필요해요. 선생님께 말씀해 주세요.", unregistered: true }, { status: 401 });
   const now = new Date();
   const at = toKstIso(now);
   const ua = (req.headers.get("user-agent") ?? "").slice(0, 160);

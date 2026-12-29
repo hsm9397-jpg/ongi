@@ -11,24 +11,29 @@ type Screen =
   | { s: "home" } | { s: "pad" } | { s: "pick"; items: Item[] } | { s: "terms"; item: Item }
   | { s: "new"; step: number } | { s: "done"; name: string; kind: "member" | "new" };
 
-const BKEY = "ongi-checkin-branch";
+const BKEY = "ongi-checkin-key"; // 값 = 지점id.서명 (처음 1번 직원 비밀번호로 받음)
 const PATHS = ["SNS", "블로그", "인터넷 검색", "전단지", "간판", "지인 소개", "기타"];
 const IDLE_MS = 120_000;
 
 async function post(body: object) {
   const r = await fetch("/api/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
+  if (j.unregistered) { localStorage.removeItem(BKEY); location.reload(); }
   if (!r.ok) throw new Error(j.error || "잠시 후 다시 시도해 주세요.");
   return j;
 }
 
 export default function CheckinKiosk({ branches }: { branches: B[] }) {
-  const [branch, setBranch] = useState<string | null>(null);
+  const [key, setKey] = useState<string | null>(null);
+  const branch = key?.split(".")[0] ?? null;
+  const setBranch = setKey;
+  const [pick, setPick] = useState("");
+  const [pw, setPw] = useState("");
   const [ready, setReady] = useState(false);
   const [sc, setSc] = useState<Screen>({ s: "home" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { setBranch(localStorage.getItem(BKEY)); setReady(true); }, []);
+  useEffect(() => { setKey(localStorage.getItem(BKEY)); setReady(true); }, []);
 
   const home = useCallback(() => { setSc({ s: "home" }); setErr(""); setBusy(false); }, []);
   // 아무도 안 누르면 첫 화면으로
@@ -53,13 +58,22 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
       <main className="ck">
         <div className="ck-card ck-center">
           <img src="/logo.png" alt="온기" className="ck-logo" />
-          <h1>이 태블릿을 둘 지점을 골라 주세요</h1>
-          <p className="ck-sub">한 번만 고르면 이 기기에 저장돼요.</p>
+          <h1>태블릿 등록</h1>
+          <p className="ck-sub">처음 한 번만 하면 이 기기에 저장돼요. 이후엔 로그인 없이 바로 쓰여요.</p>
           <div className="ck-grid">
             {branches.map((b) => (
-              <button key={b.id} className="ck-btn ck-ghost" onClick={() => { localStorage.setItem(BKEY, b.id); setBranch(b.id); }}>{b.name}</button>
+              <button key={b.id} className={"ck-btn" + (pick === b.id ? "" : " ck-ghost")} onClick={() => setPick(b.id)}>{b.name}</button>
             ))}
           </div>
+          <div className="ck-form" style={{ width: "100%", maxWidth: 420 }}>
+            <label>직원 비밀번호<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+          </div>
+          {err && <p className="ck-err">{err}</p>}
+          <button className="ck-btn" disabled={!pick || !pw || busy} onClick={async () => {
+            setBusy(true); setErr("");
+            try { const j = await post({ action: "register", branch: pick, password: pw }); localStorage.setItem(BKEY, j.key); setKey(j.key); setPw(""); }
+            catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+          }}>등록</button>
         </div>
       </main>
     );
@@ -96,7 +110,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
         </div>
       )}
       {sc.s === "pad" && <Pad busy={busy} err={err} onBack={home} onDone={(last4) => run(async () => {
-        const j = await post({ action: "find", branch, last4 });
+        const j = await post({ action: "find", key, last4 });
         if (!j.items?.length) throw new Error("회원 정보를 찾지 못했어요. 선생님께 말씀해 주세요.");
         setSc({ s: "pick", items: j.items });
       })} />}
@@ -107,7 +121,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
             {sc.items.map((it) => (
               <button key={it.token} className="ck-btn ck-name" disabled={busy} onClick={() => run(async () => {
                 if (it.agreed === false) { setSc({ s: "terms", item: it }); return; }
-                const j = await post({ action: "member", branch, token: it.token });
+                const j = await post({ action: "member", key, token: it.token });
                 if (j.needTerms) { setSc({ s: "terms", item: it }); return; }
                 setSc({ s: "done", name: j.name, kind: "member" });
               })}>{it.label}</button>
@@ -118,11 +132,11 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
         </div>
       )}
       {sc.s === "terms" && <MemberTerms busy={busy} err={err} onBack={home} onAgree={() => run(async () => {
-        const j = await post({ action: "member", branch, token: sc.item.token, agree: true });
+        const j = await post({ action: "member", key, token: sc.item.token, agree: true });
         setSc({ s: "done", name: j.name, kind: "member" });
       })} />}
       {sc.s === "new" && <NewFlow busy={busy} err={err} onBack={home} onSubmit={(f) => run(async () => {
-        const j = await post({ action: "new", branch, ...f });
+        const j = await post({ action: "new", key, ...f });
         setSc({ s: "done", name: j.name, kind: "new" });
       })} />}
       {sc.s === "done" && (
