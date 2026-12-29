@@ -190,15 +190,27 @@ function MemberTerms({ busy, err, onBack, onAgree }: { busy: boolean; err: strin
   );
 }
 
+function CheckItem({ on, toggle, children }: { on: boolean; toggle: () => void; children: React.ReactNode }) {
+  return (
+    <li className={"ck-ci" + (on ? " on" : "")} onClick={toggle}>
+      <span className="ck-box" aria-hidden>{on ? "✓" : ""}</span><span>{children}</span>
+    </li>
+  );
+}
+
 type Form = { privacy: boolean; name: string; phone: string; birth: string; gender: string; region: string; paths: string[]; referrer: string; care: "" | "ok" | "ask"; proc: "" | "ok" | "ask"; terms: boolean; sign: string };
-const STEPS = ["개인정보 동의", "기본 정보", "근막이완 관리 사전 동의", "이용 약관", "서명"];
+const STEPS = ["개인정보 동의", "기본 정보", "근막이완 관리 사전 동의", "이용 약관 · 서명"];
 
 function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; onBack: () => void; onSubmit: (f: object) => void }) {
   const [step, setStep] = useState(0);
   const [f, setF] = useState<Form>({ privacy: false, name: "", phone: "", birth: "", gender: "", region: "", paths: [], referrer: "", care: "", proc: "", terms: false, sign: "" });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+  // 항목별 체크박스 (2026-12-29 대표: 사전 동의 3~6번, 이용 약관 1~4번)
+  const [chk, setChk] = useState<Record<string, boolean>>({});
+  const all = (keys: string[]) => keys.every((k) => chk[k]);
+  const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
   const phoneOk = /^01\d{8,9}$/.test(f.phone.replace(/\D/g, ""));
-  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care, !!f.proc && f.terms, f.sign.replace(/\s/g, "") === f.name.replace(/\s/g, "") && !!f.sign.trim()][step];
+  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p3", "p4", "p5", "p6"]), !!f.proc && f.terms && all(["t1", "t2", "t3", "t4"]) && f.sign.replace(/\s/g, "") === f.name.replace(/\s/g, "") && !!f.sign.trim()][step];
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step]);
   const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, phone: f.phone.replace(/\D/g, "") }));
@@ -240,13 +252,13 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
         {step === 2 && (
           <>
             {/* 출처: 구글폼 '온기 근막이완 고객 상담 및 사전 동의서' 3섹션 (2026-12-29 대표 수정본) */}
-            <ol className="ck-ol">
-              <li>온기 근막이완 컨디셔닝 센터는 예약제 1:1로 운영됩니다.</li>
-              <li>질환, 알레르기, 임신, 치료·복용 약물 등 건강 상태를 케어 전에 담당자에게 반드시 알려주세요.</li>
-              <li>개인의 체질과 컨디션에 따라 일시적인 불편감이나 반응이 나타날 수 있습니다.</li>
-              <li>개인의 체질·컨디션에 따라 일시적인 반응이 발생할 수 있습니다. 예상 가능한 반응에는 일시적인 붉음증(발적), 멍, 따가움, 일시적 건조함 등이 있습니다.</li>
-              <li>건강 상태와 특이사항은 관리 전에 담당자에게 알리고, 관리 중 불편감이 있으면 즉시 알려주세요.</li>
-              <li>IASTM 근막이완 테크닉은 도구가 피부에 마찰을 일으키는 테크닉으로 신체 접촉이 불가피합니다. 사전에 접촉 목적과 이유를 설명해드립니다.</li>
+            <ol className="ck-ol ck-checks">
+              <li className="ck-ci ck-plain"><span className="ck-box ck-nobox" aria-hidden /><span>온기 근막이완 컨디셔닝 센터는 예약제 1:1로 운영됩니다.</span></li>
+              <li className="ck-ci ck-plain"><span className="ck-box ck-nobox" aria-hidden /><span>질환, 알레르기, 임신, 치료·복용 약물 등 건강 상태를 케어 전에 담당자에게 반드시 알려주세요.</span></li>
+              <CheckItem on={!!chk["p3"]} toggle={() => tog("p3")}>개인의 체질과 컨디션에 따라 일시적인 불편감이나 반응이 나타날 수 있습니다.</CheckItem>
+              <CheckItem on={!!chk["p4"]} toggle={() => tog("p4")}>개인의 체질·컨디션에 따라 일시적인 반응이 발생할 수 있습니다. 예상 가능한 반응에는 일시적인 붉음증(발적), 멍, 따가움, 일시적 건조함 등이 있습니다.</CheckItem>
+              <CheckItem on={!!chk["p5"]} toggle={() => tog("p5")}>건강 상태와 특이사항은 관리 전에 담당자에게 알리고, 관리 중 불편감이 있으면 즉시 알려주세요.</CheckItem>
+              <CheckItem on={!!chk["p6"]} toggle={() => tog("p6")}>IASTM 근막이완 테크닉은 도구가 피부에 마찰을 일으키는 테크닉으로 신체 접촉이 불가피합니다. 사전에 접촉 목적과 이유를 설명해드립니다.</CheckItem>
             </ol>
             <p><b>위 근막이완 관리 사전 동의를 확인하셨습니까?</b></p>
             <div className="ck-choice">
@@ -258,11 +270,11 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
         {step === 3 && (
           <>
             {/* 출처: 구글폼 4섹션 '이용 약관' (2026-12-29 대표 수정본) */}
-            <ol className="ck-ol">
-              <li>패키지권 환불 기한은 근막이완 1회당 1주입니다. 기간이 지나더라도 사용가능하지만 환불은 불가합니다.</li>
-              <li>패키지권은 비용없이 양도, 공유 가능합니다.<br />멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다.<br />금액은 소멸되지 않습니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</li>
-              <li>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</li>
-              <li>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다.<br />담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</li>
+            <ol className="ck-ol ck-checks">
+              <CheckItem on={!!chk["t1"]} toggle={() => tog("t1")}>패키지권 환불 기한은 근막이완 1회당 1주입니다. 기간이 지나더라도 사용가능하지만 환불은 불가합니다.</CheckItem>
+              <CheckItem on={!!chk["t2"]} toggle={() => tog("t2")}>패키지권은 비용없이 양도, 공유 가능합니다.<br />멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다.<br />금액은 소멸되지 않습니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</CheckItem>
+              <CheckItem on={!!chk["t3"]} toggle={() => tog("t3")}>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</CheckItem>
+              <CheckItem on={!!chk["t4"]} toggle={() => tog("t4")}>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다.<br />담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</CheckItem>
             </ol>
             <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
             <details className="ck-full"><summary>이용 약관 전문 보기</summary><TermsBody /></details>
@@ -271,13 +283,11 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
               <button aria-pressed={f.proc === "ok"} onClick={() => { set("proc", "ok"); set("terms", true); }}>동의합니다</button>
               <button aria-pressed={f.proc === "ask"} onClick={() => { set("proc", "ask"); set("terms", true); }}>진행 전 상담을 원해요</button>
             </div>
-          </>
-        )}
-        {step === 4 && (
-          <div className="ck-form">
+            <div className="ck-form ck-sign">
             <p className="ck-lead">본인이 직접 작성했음을 확인하기 위해 <b>성명</b>을 한 번 더 적어 주세요.</p>
             <label>서명 (성명)<input value={f.sign} onChange={(e) => set("sign", e.target.value)} placeholder={f.name} autoComplete="off" /></label>
-          </div>
+            </div>
+          </>
         )}
       </div>
       {err && <p className="ck-err">{err}</p>}

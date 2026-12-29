@@ -92,3 +92,13 @@
 .ck-biglogo,.ck-main .ck-biglogo{margin:0}
 .ck-full{margin:6px 0 14px;font-size:16px}
 .ck-full summary{color:#8c6849;text-decoration:underline;cursor:pointer;padding:8px 0}
+.ck-checks{list-style:none;padding:0}
+.ck-ci{display:flex;gap:14px;align-items:flex-start;padding:12px 10px;border-radius:12px;cursor:pointer;counter-increment:ck}
+.ck-checks{counter-reset:ck}
+.ck-ci>span:last-child::before{content:counter(ck) ". ";font-weight:700}
+.ck-ci.on{background:#fbf3ec}
+.ck-box{flex:none;width:30px;height:30px;border:2px solid #b4673f;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px;margin-top:2px}
+.ck-ci.on .ck-box{background:#b4673f}
+.ck-nobox{border-color:transparent}
+.ck-plain{cursor:default}
+.ck-sign{margin-top:22px}
