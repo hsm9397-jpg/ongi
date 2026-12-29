@@ -143,3 +143,6 @@
 .ck-pay .ck-bankbox{margin:10px 0 0;font-weight:400;text-align:center}
 .ck-big-text p.ck-vat,.ck-vat{text-align:center;font-size:30px;margin-top:18px}
 .ck-pbox .ck-em,.ck-pbox .ck-note,.ck-big-text .ck-pbox p{text-align:center}
+.ck-price li.ck-wrow{flex-wrap:nowrap}
+.ck-price li.ck-wrow span{flex:none}
+.ck-price li.ck-wrow small{flex:1;width:auto;text-align:center}

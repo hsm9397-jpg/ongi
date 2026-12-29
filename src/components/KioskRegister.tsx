@@ -56,7 +56,7 @@ export default function KioskRegister({ ckey, branch, onHome }: { ckey: string |
             <section className="ck-pbox">
               <h3>{w.title} <small>{w.sub}</small></h3>
               <ul>
-                <li><span>결제 {w.pay}</span><b>총 {w.total}</b><small>{w.bonus}</small></li>
+                <li className="ck-wrow"><span>결제 <b>{w.pay}</b></span><small>{w.bonus}</small><b>총 {w.total}</b></li>
                 {w.deduct.filter(([a]) => a !== "PT").map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}
               </ul>
               <p className="ck-note">이용 기간 15개월 · 가족·지인과 함께 사용 가능</p>
