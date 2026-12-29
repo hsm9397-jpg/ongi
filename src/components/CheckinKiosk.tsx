@@ -199,7 +199,7 @@ function CheckItem({ on, toggle, children }: { on: boolean; toggle: () => void; 
 }
 
 type Form = { privacy: boolean; name: string; phone: string; birth: string; gender: string; region: string; paths: string[]; referrer: string; care: "" | "ok" | "ask"; proc: "" | "ok" | "ask"; terms: boolean; sign: string };
-const STEPS = ["개인정보 동의", "기본 정보", "근막이완 관리 사전 동의", "이용 약관 · 서명"];
+const STEPS = ["개인정보 동의", "기본 정보", "근막이완 관리 사전 동의", "이용 약관"];
 
 function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; onBack: () => void; onSubmit: (f: object) => void }) {
   const [step, setStep] = useState(0);
@@ -210,10 +210,10 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
   const all = (keys: string[]) => keys.every((k) => chk[k]);
   const tog = (k: string) => setChk((x) => ({ ...x, [k]: !x[k] }));
   const phoneOk = /^01\d{8,9}$/.test(f.phone.replace(/\D/g, ""));
-  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p3", "p4", "p5", "p6"]), all(["t1", "t2", "t3", "t4"]) && f.sign.replace(/\s/g, "") === f.name.replace(/\s/g, "") && !!f.sign.trim()][step];
+  const can = [f.privacy, f.name.trim().length >= 2 && phoneOk, !!f.care && all(["p3", "p4", "p5", "p6"]), all(["t1", "t2", "t3", "t4"])][step];
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step]);
-  const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, proc: "ok", terms: true, phone: f.phone.replace(/\D/g, "") }));
+  const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : onSubmit({ ...f, sign: f.name, proc: "ok", terms: true, phone: f.phone.replace(/\D/g, "") }));
   return (
     <div className="ck-card">
       <div className="ck-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? "on" : ""} />)}</div>
@@ -278,10 +278,6 @@ function NewFlow({ busy, err, onBack, onSubmit }: { busy: boolean; err: string; 
             </ol>
             <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
             <details className="ck-full"><summary>이용 약관 전문 보기</summary><TermsBody /></details>
-            <div className="ck-form ck-sign">
-            <p className="ck-lead">본인이 직접 작성했음을 확인하기 위해 <b>성명</b>을 한 번 더 적어 주세요.</p>
-            <label>서명 (성명)<input value={f.sign} onChange={(e) => set("sign", e.target.value)} placeholder={f.name} autoComplete="off" /></label>
-            </div>
           </>
         )}
       </div>
