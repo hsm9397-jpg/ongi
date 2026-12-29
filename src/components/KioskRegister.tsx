@@ -48,13 +48,13 @@ export default function KioskRegister({ ckey, branch, onHome }: { ckey: string |
             {/* 2026-12-29 대표: 근막이완·금액권 박스 구분, 안내 문구 주황 강조 */}
             {packages.map((p) => (
               <section key={p.title} className="ck-pbox">
-                <h3>{p.title} <small>횟수 방식</small></h3>
+                <h3>{p.title} <small>패키지권</small></h3>
                 <ul>{p.items.map((it) => <li key={it.name}><span>{it.name}</span><b>{it.price}</b>{"note" in it && it.note ? <small>{String(it.note)}</small> : null}</li>)}</ul>
                 <p className="ck-em">1회당 1주의 환불 가능 기한이 주어집니다. (예: 10회 → 10주)<br />사용 기한이 없으며, 비용 없이 양도할 수 있습니다.</p>
               </section>
             ))}
             <section className="ck-pbox">
-              <h3>{w.title} <small>{w.sub}</small></h3>
+              <h3>{w.title} <small>멤버십 / 차감 방식</small></h3>
               <ul>
                 <li className="ck-wrow"><span>결제 <b>{w.pay}</b></span><small>{w.bonus}</small><b>총 {w.total}</b></li>
                 {w.deduct.filter(([a]) => a !== "PT").map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b>{a === "근막이완" && <small>32회 분량</small>}</li>)}
@@ -70,7 +70,7 @@ export default function KioskRegister({ ckey, branch, onHome }: { ckey: string |
             <ol className="ck-ol ck-checks">
               <CheckItem on={!!chk["t1"]} locked={!rd.end} toggle={() => tog("t1")}>패키지권 환불 기한은 근막이완 1회당 1주입니다. 기간이 지나더라도 사용가능하지만 환불은 불가합니다.</CheckItem>
               <CheckItem on={!!chk["t2"]} locked={!rd.end} toggle={() => tog("t2")}>패키지권은 비용없이 양도, 공유 가능합니다.<br />멤버십은 결제일로부터 15개월간 유효하며, 만료 후 추가 적립금은 소멸되고 잔액은 정가 기준으로 차감됩니다.<br />금액은 소멸되지 않습니다. 기간 내 재결제 시 잔액 기간은 새 멤버십 기간으로 연장됩니다.</CheckItem>
-              <CheckItem on={!!chk["t3"]} locked={!rd.end} toggle={() => tog("t3")}>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />사용기한 초과 또는 전체 회차의 50% 이상 이용 시 환불이 불가하며, 기한을 초과한 잔여 회차는 사용할 수 있습니다.</CheckItem>
+              <CheckItem on={!!chk["t3"]} locked={!rd.end} toggle={() => tog("t3")}>환불은 위약금 등록총액의 10%와 이용 회차를 일반 정가로 산정한 금액을 공제한 후 진행합니다.<br />전체 회차의 50% 이상 이용 시 환불이 불가하지만 잔여 회차는 사용할 수 있습니다.</CheckItem>
               <CheckItem on={!!chk["t4"]} locked={!rd.end} toggle={() => tog("t4")}>예약 변경은 가능하나 당일 취소는 사유와 관계없이 1회 차감됩니다.<br />담당자 사정으로 당일 취소 시 이용 회차 1회를 추가 제공합니다.</CheckItem>
             </ol>
             <p className="ck-note">※ 패키지권·멤버십 관련 항목은 해당 상품 구매 시 적용됩니다.</p>
