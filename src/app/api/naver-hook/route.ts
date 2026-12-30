@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { handleNaver, naverHookKey } from "@/lib/naver";
+import { handleNaver, log, naverHookKey } from "@/lib/naver";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +11,23 @@ export async function POST(req: Request) {
   try {
     if (ct.includes("json")) body = await req.json();
     else { const f = await req.formData(); f.forEach((v, k) => { body[k] = String(v); }); }
-  } catch { return NextResponse.json({ error: "bad body" }, { status: 400 }); }
+  } catch {
+    // 연결 확인용: 본문 형식이 틀려도 기록을 남긴다 (2026-12-30)
+    await log({ at: new Date().toISOString(), branch: "", name: "", product: "", when: "", action: "", result: "본문 형식 오류 (JSON 확인)", raw: "" });
+    return NextResponse.json({ error: "bad body" }, { status: 400 });
+  }
   const want = naverHookKey();
   const got = String(body.key ?? new URL(req.url).searchParams.get("key") ?? "");
-  if (!want || want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got))) return NextResponse.json({ error: "key" }, { status: 401 });
+  if (!want || want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got))) {
+    await log({ at: new Date().toISOString(), branch: "", name: "", product: "", when: "", action: "", result: `key가 틀림 (받은 값 ${got.length}자리)`, raw: String(body.title ?? "").slice(0, 60) });
+    return NextResponse.json({ error: "key" }, { status: 401 });
+  }
   const title = String(body.title ?? "").slice(0, 200);
   const text = String(body.text ?? "").slice(0, 600);
-  if (!text) return NextResponse.json({ error: "empty" }, { status: 400 });
+  if (!text) {
+    await log({ at: new Date().toISOString(), branch: "", name: "", product: "", when: "", action: "", result: "연결 성공 · 알림 내용이 비어 있음 (테스트면 정상)", raw: title });
+    return NextResponse.json({ error: "empty" }, { status: 400 });
+  }
   try {
     return NextResponse.json(await handleNaver(title, text));
   } catch (e) {

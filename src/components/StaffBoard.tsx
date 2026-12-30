@@ -868,7 +868,7 @@ function NaverSync({ staffKey }: { staffKey: string }) {
   }, [staffKey]);
   useEffect(load, [load]);
   const url = typeof location !== "undefined" ? `${location.origin}/api/naver-hook` : "/api/naver-hook";
-  const ok = (r: string) => /등록|삭제/.test(r);
+  const ok = (r: string) => /등록|삭제|연결 성공/.test(r);
   return (
     <>
       <p className="vnote">매장 폰의 스마트플레이스 알림을 받아 첫 방문 예약을 담당 캘린더에 &ldquo;이름 체험&rdquo;으로 자동 등록해요. 취소 알림이 오면 그 일정을 지워요. 못 넣은 건은 관리자에게 문자가 가요.</p>
@@ -888,7 +888,7 @@ function NaverSync({ staffKey }: { staffKey: string }) {
           <ul className="sc-list">
             {d.items.map((it, i) => (
               <li key={it.at + i}>
-                <b>{it.name ? `${it.name} · ${it.when}` : "읽지 못한 알림"} <small>{d.names[it.branch] ?? it.branch}{it.trainer ? ` · ${it.trainer}` : ""}</small></b>
+                <b>{it.name ? `${it.name} · ${it.when}` : it.raw ? `받은 알림: ${it.raw.slice(0, 40)}` : "연결 기록"} <small>{d.names[it.branch] ?? it.branch}{it.trainer ? ` · ${it.trainer}` : ""}</small></b>
                 <small>{ok(it.result) ? "✅" : "⚠️"} {it.action === "cancel" ? "취소" : it.action === "new" ? "새 예약" : it.action} · {it.result} · 받은 시각 {new Date(it.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}{it.product ? ` · ${it.product}` : ""}</small>
               </li>
             ))}

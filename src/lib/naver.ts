@@ -52,7 +52,7 @@ export function parseNaver(title: string, text: string): NaverParsed | { error: 
   };
 }
 
-async function log(entry: NaverLog) {
+export async function log(entry: NaverLog) {
   if (!visitsReady()) return;
   await pipeline([["LPUSH", "nvlog", JSON.stringify(entry)], ["LTRIM", "nvlog", 0, 499]]).catch(() => null);
 }
