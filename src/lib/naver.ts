@@ -12,6 +12,9 @@ import { adminSms, fmtWhen } from "./notify";
 import { pipeline, visitsReady } from "./visits";
 import { addDays, kstDate } from "./time";
 
+/** 자동 등록을 켠 지점. 대표 테스트 끝나면 다른 지점 추가 (2026-12-30 대표: 1호점만) */
+export const NAVER_LIVE = new Set(["main"]);
+
 export type NaverParsed = { branch: Branch; name: string; product: string; date: string; hour: number; action: "new" | "cancel" | "change" | "other"; male: boolean };
 export type NaverLog = { at: string; branch: string; name: string; product: string; when: string; action: string; result: string; trainer?: string; raw: string };
 
@@ -86,6 +89,10 @@ export async function handleNaver(title: string, text: string, now = new Date())
   const start = kstDate(p.date, Math.floor(p.hour), p.hour % 1 ? 30 : 0);
   const when = fmtWhen(start);
   const base = { at, branch: p.branch.id, name: p.name, product: p.product, when, action: p.action, raw };
+  if (!NAVER_LIVE.has(p.branch.id)) {
+    await log({ ...base, result: "테스트 기간이라 건너뜀 (캘린더·알림 없음)" });
+    return { ok: true, result: "테스트 기간이라 건너뜀" };
+  }
 
   // 변경: 같은 이름의 자동 등록 일정(앞뒤 60일)을 지우고 새 시간으로 다시 등록. 없으면 새로 등록 (2026-12-30)
   let moved = "";

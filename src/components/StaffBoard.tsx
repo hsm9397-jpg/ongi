@@ -868,7 +868,7 @@ function NaverSync({ staffKey }: { staffKey: string }) {
   }, [staffKey]);
   useEffect(load, [load]);
   const url = typeof location !== "undefined" ? `${location.origin}/api/naver-hook` : "/api/naver-hook";
-  const ok = (r: string) => /등록|삭제|연결 성공|무시|기록만|캘린더에 있음/.test(r);
+  const ok = (r: string) => /등록|삭제|연결 성공|무시|기록만|캘린더에 있음|건너뜀/.test(r);
   return (
     <>
       <p className="vnote">매장 폰의 스마트플레이스 알림을 받아 첫 방문 예약을 담당 캘린더에 &ldquo;이름 체험&rdquo;으로 자동 등록해요. 취소 알림이 오면 그 일정을 지워요. 못 넣은 건은 관리자에게 문자가 가요.</p>
