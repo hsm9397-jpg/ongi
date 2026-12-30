@@ -8,8 +8,12 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const ct = req.headers.get("content-type") ?? "";
   let body: Record<string, string> = {};
+  // 주소 뒤에 ?key=…&title=…&text=… 로 보내도 됨 (MacroDroid 본문 탭을 못 쓸 때, 2026-12-30)
+  const qs = new URL(req.url).searchParams;
+  const fromQuery = qs.has("text") || qs.has("title");
   try {
-    if (ct.includes("json")) body = await req.json();
+    if (fromQuery) qs.forEach((v, k) => { body[k] = v; });
+    else if (ct.includes("json")) body = await req.json();
     else { const f = await req.formData(); f.forEach((v, k) => { body[k] = String(v); }); }
   } catch {
     // 연결 확인용: 본문 형식이 틀려도 기록을 남긴다 (2026-12-30)
