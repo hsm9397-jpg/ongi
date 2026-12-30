@@ -223,7 +223,7 @@ export function numberingIssues(vs: Visit[]): { nums: number[]; missing: number[
 }
 
 // ---- 출석 → 노션 방문 기록 자동 입력 (2026-12-30 대표) ----
-// Vercel env NOTION_AUTO_VISIT=1 일 때만 작동 (노션 연결에 '콘텐츠 입력' 권한 필요).
+// Vercel env NOTION_AUTO_VISIT=1 일 때만 작동 (노션 연결에 "콘텐츠 삽입" 권한만 필요, 업데이트 권한은 불필요). 2026-12-30 켬.
 // 오늘 날짜 회차가 이미 있으면(선생님이 적음) 쓰지 않는다. 회원권을 다 썼으면 새 회원권이 있을 때만 1부터.
 export async function autoVisit(name: string, pageId: string, date: string): Promise<{ ok: boolean; n?: number; reason: string }> {
   if (process.env.NOTION_AUTO_VISIT !== "1" || process.env.DEMO_MODE === "1") return { ok: false, reason: "꺼져 있음" };
