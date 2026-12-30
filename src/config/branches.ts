@@ -21,6 +21,8 @@ export type Trainer = {
   /** PT 회원(매출 현황 최근 등록이 PT)일 때 제목 뒤 말·색. 없으면 memberSuffix/memberColor */
   ptSuffix?: string;
   ptColor?: string;
+  /** 남성 고객도 받는 선생님 (네이버 "남성" 첫 방문 자동 배정용, 2026-12-30) */
+  takesMale?: boolean;
 };
 
 export type Branch = {
@@ -66,6 +68,8 @@ export type Branch = {
   hours?: number[];
   /** 대기 예약만 받는 지점 (체험 누르면 안내 팝업) */
   waitlist?: boolean;
+  /** 네이버 스마트플레이스 알림 제목에 들어가는 업체 이름 (일부만 적어도 됨). 네이버 예약 자동 등록에서 지점 구분용 */
+  naverStore?: string[];
 };
 
 /** 공휴일(대체공휴일 포함). 매년 말에 다음 해를 추가해 주세요. */

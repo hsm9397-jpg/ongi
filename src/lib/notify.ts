@@ -41,7 +41,11 @@ export function notifyText(n: NotifyInput): string {
 }
 
 export async function notify(n: NotifyInput): Promise<void> {
-  const text = notifyText(n);
+  await adminSms(notifyText(n));
+}
+
+/** 관리자(NOTIFY_PHONES)에게 문자 한 통 */
+export async function adminSms(text: string): Promise<void> {
   const key = process.env.SOLAPI_API_KEY;
   const secret = process.env.SOLAPI_API_SECRET;
   const from = (process.env.SOLAPI_SENDER || "").replace(/\D/g, "");

@@ -26,7 +26,7 @@ export default function StaffBoard() {
   const [authed, setAuthed] = useState(false);
   const [date, setDate] = useState(kstToday());
   const [filter, setFilter] = useState("all");
-  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions" | "terms" | "checkin">("main");
+  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions" | "terms" | "checkin" | "naver">("main");
   const [data, setData] = useState<B[] | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,7 +83,7 @@ export default function StaffBoard() {
 
   return (
     <>
-      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의(홈페이지)" : tab === "checkin" ? "출석" : "지점 스케줄"}</h1></div>
+      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의(홈페이지)" : tab === "checkin" ? "출석" : tab === "naver" ? "네이버 예약 자동 등록" : "지점 스케줄"}</h1></div>
       <nav className="staff-tabs" aria-label="직원 화면 메뉴">
         <button aria-pressed={tab === "main"} onClick={() => setTab("main")}>예약 현황 · 알림톡</button>
         <button aria-pressed={tab === "insight"} onClick={() => setTab("insight")}>인사이트</button>
@@ -91,12 +91,15 @@ export default function StaffBoard() {
         <button aria-pressed={tab === "voc"} onClick={() => setTab("voc")}>고객의 소리</button>
         <button aria-pressed={tab === "sessions"} onClick={() => setTab("sessions")}>회차 점검</button>
         <button aria-pressed={tab === "checkin"} onClick={() => setTab("checkin")}>출석</button>
+        <button aria-pressed={tab === "naver"} onClick={() => setTab("naver")}>네이버 연동</button>
         <button aria-pressed={tab === "terms"} onClick={() => setTab("terms")}>약관 동의(홈페이지)</button>
       </nav>
       {tab === "board" ? (
         <StaffPosts staffKey={key} />
       ) : tab === "terms" ? (
         <TermsAgree staffKey={key} />
+      ) : tab === "naver" ? (
+        <NaverSync staffKey={key} />
       ) : tab === "checkin" ? (
         <Attendance staffKey={key} />
       ) : tab === "sessions" ? (
@@ -852,4 +855,46 @@ const VIDEO_KO: Record<string, string> = {
 };
 function vname(label: string) {
   return label.replace(/[\w.-]+\.mp4/g, (f) => VIDEO_KO[f] ?? f);
+}
+
+type NaverItem = { at: string; branch: string; name: string; product: string; when: string; action: string; result: string; trainer?: string; raw: string };
+/** 네이버 예약 자동 등록 (2026-12-30): MacroDroid 설정값 + 최근 처리 기록 */
+function NaverSync({ staffKey }: { staffKey: string }) {
+  const [d, setD] = useState<{ key: string; items: NaverItem[]; names: Record<string, string>; stores: { branch: string; stores: string[] }[] } | null>(null);
+  const [err, setErr] = useState("");
+  const load = useCallback(() => {
+    setErr("");
+    fetch("/api/staff/naver", { headers: { "x-staff-key": staffKey } }).then((r) => r.json()).then((j) => (j.error ? setErr(j.error) : setD(j))).catch(() => setErr("불러오지 못했어요."));
+  }, [staffKey]);
+  useEffect(load, [load]);
+  const url = typeof location !== "undefined" ? `${location.origin}/api/naver-hook` : "/api/naver-hook";
+  const ok = (r: string) => /등록|삭제/.test(r);
+  return (
+    <>
+      <p className="vnote">매장 폰의 스마트플레이스 알림을 받아 첫 방문 예약을 담당 캘린더에 &ldquo;이름 체험&rdquo;으로 자동 등록해요. 취소 알림이 오면 그 일정을 지워요. 못 넣은 건은 관리자에게 문자가 가요.</p>
+      {err && <div className="err">{err}</div>}
+      {d && (
+        <>
+          <div className="att-box" style={{ marginBottom: 16 }}>
+            <span>MacroDroid 설정값 (외부에 공유하지 마세요)</span>
+            <div style={{ flexDirection: "column", gap: 4 }}>
+              <small>주소: <b>{url}</b></small>
+              <small>key: <b>{d.key || "STAFF_PASSWORD 없음"}</b></small>
+              <small>연결된 업체명: {d.stores.length ? d.stores.map((s) => `${s.branch}=${s.stores.join("/")}`).join(" · ") : "아직 없음"}</small>
+            </div>
+          </div>
+          <div className="toolbar att-tools"><span className="vnote">최근 {d.items.length}건</span><button className="btn-ghost" onClick={load}>새로고침</button></div>
+          {!d.items.length && <p className="vnote">아직 받은 알림이 없어요.</p>}
+          <ul className="sc-list">
+            {d.items.map((it, i) => (
+              <li key={it.at + i}>
+                <b>{it.name ? `${it.name} · ${it.when}` : "읽지 못한 알림"} <small>{d.names[it.branch] ?? it.branch}{it.trainer ? ` · ${it.trainer}` : ""}</small></b>
+                <small>{ok(it.result) ? "✅" : "⚠️"} {it.action === "cancel" ? "취소" : it.action === "new" ? "새 예약" : it.action} · {it.result} · 받은 시각 {new Date(it.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}{it.product ? ` · ${it.product}` : ""}</small>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
 }

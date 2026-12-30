@@ -1,0 +1,140 @@
+// 네이버 예약 자동 등록 (2026-12-30 대표)
+// 매장 안드로이드 폰의 스마트플레이스 앱 알림을 MacroDroid가 /api/naver-hook 으로 보낸다.
+// 알림 예: 제목 "온기 PT&근막이완 상담 및 체험 신청" / 내용 "현승민님, 첫 방문 예약(현재 대기 예약), 2026.12.30.(수) 오전 8:00, 새로운 예약이 …"
+// → 지점(업체명)·이름·상품·일시·새 예약/취소를 읽어 빈 선생님 캘린더에 "이름 체험"을 넣고(취소면 지움), 선생님에게 알림톡.
+// 알림에는 연락처가 없어서 고객 알림톡은 보내지 않는다 (네이버가 고객에게 확정 문자를 보냄).
+import crypto from "node:crypto";
+import { BRANCHES, Branch, Trainer, calendarIdOf } from "@/config/branches";
+import { pickTrainer } from "./availability";
+import { createEvent, deleteEvent, listEvents } from "./google";
+import { alimtalk } from "./alimtalk";
+import { adminSms, fmtWhen } from "./notify";
+import { pipeline, visitsReady } from "./visits";
+import { addDays, kstDate } from "./time";
+
+export type NaverParsed = { branch: Branch; name: string; product: string; date: string; hour: number; action: "new" | "cancel" | "change" | "other"; male: boolean };
+export type NaverLog = { at: string; branch: string; name: string; product: string; when: string; action: string; result: string; trainer?: string; raw: string };
+
+/** 직원 화면에 보여줄 MacroDroid용 열쇠 (STAFF_PASSWORD에서 만든 값이라 따로 환경변수가 필요 없음) */
+export function naverHookKey(): string {
+  const pw = process.env.STAFF_PASSWORD ?? "";
+  return pw ? crypto.createHmac("sha256", pw).update("naver-hook").digest("hex").slice(0, 24) : "";
+}
+
+export function findBranch(title: string, text: string): Branch | undefined {
+  const all = `${title}\n${text}`;
+  return BRANCHES.find((b) => (b.naverStore ?? []).some((s) => s && all.includes(s)));
+}
+
+export function parseNaver(title: string, text: string): NaverParsed | { error: string } {
+  const branch = findBranch(title, text);
+  if (!branch) return { error: "지점을 모르는 업체명" };
+  const t = text.replace(/\s+/g, " ").trim();
+  const m = t.match(/^(.+?)님,\s*(.+?),\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*\([^)]*\)\s*(오전|오후)\s*(\d{1,2}):(\d{2})\s*,?\s*(.*)$/);
+  if (!m) return { error: "알림 형식을 못 읽음" };
+  const [, rawName, product, y, mo, d, ampm, hh, mm, rest] = m;
+  let hour = Number(hh) % 12 + (ampm === "오후" ? 12 : 0);
+  if (Number(mm) >= 30) hour += 0.5;
+  const action = /취소/.test(rest) ? "cancel" : /변경/.test(rest) ? "change" : /새로운 예약|예약이 (접수|확정)|신규/.test(rest) ? "new" : "other";
+  return {
+    branch,
+    name: rawName.trim(),
+    product: product.trim(),
+    date: `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`,
+    hour,
+    action,
+    male: /남성|남자/.test(product),
+  };
+}
+
+async function log(entry: NaverLog) {
+  if (!visitsReady()) return;
+  await pipeline([["LPUSH", "nvlog", JSON.stringify(entry)], ["LTRIM", "nvlog", 0, 499]]).catch(() => null);
+}
+export async function readNaverLog(): Promise<NaverLog[]> {
+  if (!visitsReady()) return [];
+  const [rows] = (await pipeline([["LRANGE", "nvlog", 0, 199]])) as (string[] | null)[];
+  return (rows ?? []).flatMap((r) => { try { return [JSON.parse(r) as NaverLog]; } catch { return []; } });
+}
+
+/** 같은 알림이 두 번 와도 한 번만 처리 (7일) */
+async function firstTime(raw: string): Promise<boolean> {
+  if (!visitsReady()) return true;
+  const h = crypto.createHash("sha1").update(raw).digest("hex").slice(0, 20);
+  const [r] = (await pipeline([["SET", `nv:${h}`, "1", "NX", "EX", 7 * 86400]])) as (string | null)[];
+  return r === "OK";
+}
+
+export async function handleNaver(title: string, text: string, now = new Date()): Promise<{ ok: boolean; result: string }> {
+  const raw = `${title}\n${text}`.slice(0, 500);
+  if (!(await firstTime(raw))) return { ok: true, result: "이미 처리한 알림" };
+  const p = parseNaver(title, text);
+  const at = now.toISOString();
+  if ("error" in p) {
+    // 예약 알림이 아닌 것(리뷰 등)은 조용히 넘김, 예약 알림인데 못 읽으면 관리자 문자
+    if (/예약/.test(text)) await adminSms(`[온기 네이버 자동 등록] 알림을 읽지 못했어요 (${p.error}). 직접 확인해 주세요.\n${raw.slice(0, 120)}`);
+    await log({ at, branch: "", name: "", product: "", when: "", action: "", result: p.error, raw });
+    return { ok: false, result: p.error };
+  }
+  const start = kstDate(p.date, Math.floor(p.hour), p.hour % 1 ? 30 : 0);
+  const when = fmtWhen(start);
+  const base = { at, branch: p.branch.id, name: p.name, product: p.product, when, action: p.action, raw };
+
+  if (p.action === "new") {
+    const pool = p.male ? p.branch.trainers.filter((t) => t.takesMale) : p.branch.trainers;
+    if (!pool.length) {
+      await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 (남성) — 남성 고객 받는 선생님이 설정돼 있지 않아 캘린더에 넣지 못했어요.`);
+      await log({ ...base, result: "남성 담당 선생님 없음" });
+      return { ok: false, result: "남성 담당 선생님 없음" };
+    }
+    // 빈 선생님 중 그날 일정이 가장 적은 선생님 (남성이면 남성 받는 선생님만)
+    let pick: { trainer: Trainer; start: Date; end: Date } | null = null;
+    if (pool.length === p.branch.trainers.length) pick = await pickTrainer(p.branch, p.date, p.hour, undefined, now, 400, -48);
+    else for (const t of pool) { pick = await pickTrainer(p.branch, p.date, p.hour, t.id, now, 400, -48); if (pick) break; }
+    if (!pick) {
+      await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 첫 방문 예약 — 그 시간에 빈 선생님이 없어 캘린더에 넣지 못했어요. 직접 조정해 주세요.`);
+      await log({ ...base, result: "빈 선생님 없음 (겹침)" });
+      return { ok: false, result: "빈 선생님 없음" };
+    }
+    const cal = calendarIdOf(pick.trainer)!;
+    await createEvent(cal, {
+      summary: `${p.name} 체험`,
+      start: pick.start,
+      end: pick.end,
+      description: [`[네이버 예약] ${p.product}`, `지점: ${p.branch.name}`, "연락처는 네이버 예약 관리에서 확인해 주세요.", "자동 등록 (스마트플레이스 알림)"].join("\n"),
+      kind: "trial",
+      phone: "",
+      name: p.name,
+      branch: p.branch.id,
+      extra: { naver: "1" },
+    });
+    await alimtalk({ type: "new", branch: p.branch, trainer: pick.trainer, name: `${p.name}(네이버 첫 방문)`, phone: "", when: pick.start });
+    await log({ ...base, trainer: pick.trainer.name, result: "캘린더 등록" });
+    return { ok: true, result: `${pick.trainer.name} 선생님 캘린더 등록` };
+  }
+
+  if (p.action === "cancel") {
+    const from = kstDate(p.date, 0), to = kstDate(addDays(p.date, 1), 0);
+    for (const t of p.branch.trainers) {
+      const cal = calendarIdOf(t);
+      if (!cal) continue;
+      const evs = await listEvents(cal, from, to, undefined, { naver: "1" }).catch(() => []);
+      const ev = evs.find((e) => e.props?.name === p.name && Math.abs(e.start.getTime() - start.getTime()) < 31 * 60_000);
+      if (ev) {
+        await deleteEvent(cal, ev.id);
+        await alimtalk({ type: "cancel", branch: p.branch, trainer: t, name: `${p.name}(네이버 첫 방문)`, phone: "", when: ev.start });
+        await log({ ...base, trainer: t.name, result: "캘린더 삭제" });
+        return { ok: true, result: `${t.name} 선생님 캘린더에서 삭제` };
+      }
+    }
+    await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 취소 알림 — 자동 등록된 일정을 못 찾았어요. 캘린더를 직접 확인해 주세요.`);
+    await log({ ...base, result: "취소할 일정 못 찾음" });
+    return { ok: false, result: "취소할 일정 못 찾음" };
+  }
+
+  // 변경 알림은 새 시간만 알려줘서 이전 일정을 확실히 찾기 어려움 → 관리자에게 알림만
+  await adminSms(`[온기 네이버] ${p.branch.short} ${p.name}님 예약 ${p.action === "change" ? "변경" : "알림"} (${when}). 캘린더를 직접 확인해 주세요.`);
+  await log({ ...base, result: "직접 확인 요청" });
+  return { ok: true, result: "직접 확인 요청" };
+}
+
