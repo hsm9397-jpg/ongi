@@ -850,7 +850,7 @@ function TermsAgree({ staffKey }: { staffKey: string }) {
 
 // ---- 회차 점검 (2026-12-10 대표): 회차 번호가 건너뛰었거나 겹친 회원 ----
 type CheckItem = { names: string[]; trainer: string; nums: number[]; missing: number[]; dup: number[]; since: string; last: string };
-type CheckRes = { at: number; checked: number; failed: string[]; items: CheckItem[] };
+type CheckRes = { rule?: { names: string[]; trainer: string; now: number | null; next: number | null; regs: string; ones: string; note?: string }[]; at: number; checked: number; failed: string[]; items: CheckItem[] };
 function SessionCheck({ staffKey }: { staffKey: string }) {
   const [res, setRes] = useState<CheckRes | null>(null);
   const [err, setErr] = useState("");
@@ -892,6 +892,21 @@ function SessionCheck({ staffKey }: { staffKey: string }) {
           </ul>
         </div>
       ))}
+      {res?.rule && (
+        <div className="branch visits">
+          <h3>잔여 회차 규칙 비교 <small>차이 {res.rule.length}명</small></h3>
+          <p className="vnote">지금 규칙(마지막 1회차 날짜까지의 최근 등록)과 새 규칙(N번째 1회차 = N번째 등록)의 잔여 회차가 다른 회원이에요. 아직 적용 전, 점검용이에요.</p>
+          <ul className="sc-list">
+            {res.rule.map((x) => (
+              <li key={x.names.join("/")}>
+                <b>{x.names.join(" · ")} <small>{x.trainer}</small></b>
+                <small>지금 {x.now ?? "-"}회 → 새 규칙 {x.next ?? "-"}회{x.note ? ` · ⚠️ ${x.note}` : ""}</small>
+                <small>등록: {x.regs || "없음"} / 1회차: {x.ones || "없음"}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {res && res.failed.length > 0 && <p className="vnote">불러오지 못한 회원: {res.failed.join(", ")}</p>}
     </>
   );

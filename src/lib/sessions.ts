@@ -264,3 +264,46 @@ export async function autoVisit(name: string, pageId: string, date: string): Pro
   cache.clear();
   return { ok: true, n, reason: `${n}회차 입력` };
 }
+
+// ---- 회차 규칙 비교 (2026-12-30 대표 점검용) ----
+/** 지점 매출 현황 4개 전체를 한 번에 읽어 이름별 등록(회수 있는 것만) */
+export async function allRegistrations(): Promise<Map<string, Reg[]>> {
+  const out = new Map<string, Reg[]>();
+  for (const db of SALES_DBS()) {
+    const { titleProp } = await schemaOf(db);
+    let cursor: string | undefined;
+    do {
+      const r = await notion<{ results: Row[]; has_more: boolean; next_cursor: string | null }>(`/databases/${db}/query`, {
+        method: "POST",
+        body: JSON.stringify({ page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }),
+      });
+      for (const row of r.results) {
+        const name = normName(plainText(row.properties[titleProp]));
+        const props = Object.entries(row.properties);
+        const date = dateOf(props.find(([, p]) => p.type === "date")?.[1]);
+        const rel = props.find(([n, p]) => p.type === "relation" && (n.includes("서비스") || n.includes("프로그램")))?.[1];
+        const id = ((rel?.relation as { id: string }[]) ?? [])[0]?.id;
+        if (!name || !date || !id) continue;
+        const total = totalOf(await programTitle(id));
+        if (!total) continue;
+        out.set(name, [...(out.get(name) ?? []), { date, total }]);
+      }
+      cursor = r.has_more ? r.next_cursor ?? undefined : undefined;
+    } while (cursor);
+  }
+  for (const v of out.values()) v.sort((a, b) => a.date.localeCompare(b.date));
+  return out;
+}
+
+/** 새 규칙 후보: N번째 '1' = N번째 등록. 짝이 안 맞으면 null + 이유 */
+export function computeOrdinal(regs: Reg[], vs: Visit[]): { remaining: number; total: number; note?: string } | null {
+  if (!regs.length) return null;
+  const sorted = [...vs].sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
+  const ones = sorted.map((v, i) => (v.n === 1 ? i : -1)).filter((i) => i >= 0);
+  if (!ones.length) return { remaining: regs.reduce((s, r) => s + r.total, 0), total: regs[0].total };
+  const k = ones.length - 1;
+  if (k >= regs.length) return { remaining: 0, total: regs[regs.length - 1].total, note: `1회차 ${ones.length}번 > 등록 ${regs.length}건` };
+  const used = Math.max(...sorted.slice(ones[k]).map((v) => v.n));
+  const rest = regs.slice(k + 1).reduce((s, r) => s + r.total, 0);
+  return { remaining: Math.max(0, regs[k].total - used) + rest, total: regs[k].total };
+}

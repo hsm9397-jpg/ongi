@@ -1,9 +1,10 @@
 // 직원 화면 '회차 점검': 유효 회원 전체의 방문 기록에서 회차 번호가 건너뛰었거나 겹친 회원 (2026-12-10 대표)
 import { linkedGroup, validMembers } from "./members";
-import { numberingIssues, visits, type Visit } from "./sessions";
+import { allRegistrations, computeOrdinal, computeRemaining, numberingIssues, visits, type Visit } from "./sessions";
 
 export type CheckItem = { names: string[]; trainer: string; nums: number[]; missing: number[]; dup: number[]; since: string; last: string };
-export type CheckResult = { at: number; checked: number; failed: string[]; items: CheckItem[] };
+export type RuleDiff = { names: string[]; trainer: string; now: number | null; next: number | null; regs: string; ones: string; note?: string };
+export type CheckResult = { at: number; checked: number; failed: string[]; items: CheckItem[]; rule?: RuleDiff[] };
 
 let cache: CheckResult | null = null;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -50,6 +51,8 @@ export async function sessionCheck(fresh = false): Promise<CheckResult> {
   }
   const items: CheckItem[] = [];
   const failedNames: string[] = [];
+  const rule: RuleDiff[] = [];
+  const regMap = await allRegistrations().catch(() => null);
   for (const g of groups.values()) {
     if (g.ids.some((id) => failed.includes(id))) {
       failedNames.push(g.names.join("/"));
@@ -57,8 +60,22 @@ export async function sessionCheck(fresh = false): Promise<CheckResult> {
     }
     const r = numberingIssues(g.ids.flatMap((id) => byPage.get(id) ?? []));
     if (r) items.push({ names: g.names, trainer: g.trainer, ...r });
+    if (regMap) {
+      const vs = g.ids.flatMap((id) => byPage.get(id) ?? []);
+      const regs = g.names.flatMap((n) => regMap.get(n) ?? []).sort((a, b) => a.date.localeCompare(b.date));
+      const a = computeRemaining(regs, vs), b = computeOrdinal(regs, vs);
+      if ((a?.remaining ?? null) !== (b?.remaining ?? null) || b?.note) {
+        const d = (x: string) => x.slice(2).replace(/-/g, ".");
+        rule.push({
+          names: g.names, trainer: g.trainer, now: a?.remaining ?? null, next: b?.remaining ?? null, note: b?.note,
+          regs: regs.map((x) => `${d(x.date)} ${x.total}회`).join(", "),
+          ones: vs.filter((v) => v.n === 1).map((v) => d(v.date)).sort().join(", "),
+        });
+      }
+    }
   }
   items.sort((a, b) => a.trainer.localeCompare(b.trainer) || b.last.localeCompare(a.last));
-  cache = { at: Date.now(), checked: groups.size, failed: failedNames, items };
+  rule.sort((a, b) => a.trainer.localeCompare(b.trainer));
+  cache = { at: Date.now(), checked: groups.size, failed: failedNames, items, ...(regMap ? { rule } : {}) };
   return cache;
 }
