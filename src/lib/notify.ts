@@ -40,8 +40,10 @@ export function notifyText(n: NotifyInput): string {
   return lines.join("\n");
 }
 
+// 2026-12-30 대표: 홈페이지 예약·변경·취소 문자는 중단 (선생님은 알림톡으로 받음).
+// 관리자 문자는 네이버 자동 등록 문제(겹침·실패)에만 adminSms로 보낸다.
 export async function notify(n: NotifyInput): Promise<void> {
-  await adminSms(notifyText(n));
+  console.log("notify (문자 중단, 기록만)\n" + notifyText(n));
 }
 
 /** 관리자(NOTIFY_PHONES)에게 문자 한 통 */
