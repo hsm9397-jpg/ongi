@@ -676,6 +676,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
             <button className="btn-ghost" onClick={csv}>{Number(date.slice(5, 7))}월 엑셀 내려받기</button>
           </div>
           {rows && !memRows.length && <p className="vnote">이 날 회원 출석 기록이 없어요.</p>}
+          <AutoVisitLog get={get} />
           {branches.map((b) => {
             const list = memRows.filter((r) => r.branch === b);
             return (
@@ -781,6 +782,22 @@ function Attendance({ staffKey }: { staffKey: string }) {
         </>
       )}
     </>
+  );
+}
+/** 노션 자동 입력 결과 (2026-12-30): 출석 → 방문 기록 / 금액권 이용 기록 */
+function AutoVisitLog({ get }: { get: (qs: string) => Promise<{ items?: { at: string; name: string; reason: string; ok: boolean }[] }> }) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<{ at: string; name: string; reason: string; ok: boolean }[] | null>(null);
+  useEffect(() => { if (open && !items) get("avlog=1").then((j) => setItems(j.items ?? [])).catch(() => setItems([])); }, [open, items, get]);
+  const t = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="branch visits">
+      <h3 style={{ cursor: "pointer" }} onClick={() => setOpen(!open)}>{open ? "▾" : "▸"} 노션 자동 입력 기록 <small>출석 → 방문 기록 · 금액권 이용 기록</small></h3>
+      {open && items && !items.length && <p className="vnote">아직 기록이 없어요.</p>}
+      {open && !!items?.length && (
+        <ul className="sc-list">{items.map((x, i) => <li key={i}><b>{x.ok ? "✅" : "⚠️"} {t(x.at)} {x.name}</b><small>{x.reason}</small></li>)}</ul>
+      )}
+    </div>
   );
 }
 type Person = { id: string; name: string; trainer: string; owner?: string; visits: { at: string; branch: string }[] };

@@ -135,3 +135,14 @@ export async function findAnyByLast4(last4: string): Promise<(ValidMember & { sh
   const seen = new Set<string>();
   return [...owners, ...shared].filter((m) => (seen.has(m.id + m.name) ? false : (seen.add(m.id + m.name), true)));
 }
+
+/** 노션 자동 입력 결과 기록 (직원 화면에서 확인, 최근 200건) */
+export async function logAutoVisit(name: string, reason: string, ok: boolean) {
+  if (process.env.DEMO_MODE === "1" || !visitsReady()) return;
+  await pipeline([["LPUSH", "avlog", JSON.stringify({ at: new Date().toISOString(), name, reason, ok })], ["LTRIM", "avlog", 0, 199]]).catch(() => null);
+}
+export async function readAutoVisitLog(): Promise<{ at: string; name: string; reason: string; ok: boolean }[]> {
+  if (process.env.DEMO_MODE === "1" || !visitsReady()) return [];
+  const [r] = (await pipeline([["LRANGE", "avlog", 0, 99]])) as (string[] | null)[];
+  return (r ?? []).flatMap((s) => { try { return [JSON.parse(s)]; } catch { return []; } });
+}

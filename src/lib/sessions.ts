@@ -327,3 +327,76 @@ export function computeOrdinal(regs: Reg[], vs: Visit[]): { remaining: number; t
   const rest = regs.slice(k + 1).reduce((s, r) => s + r.total, 0);
   return { remaining: Math.max(0, regs[k].total - used) + rest, total: regs[k].total };
 }
+
+// ---- 금액권 출석 → 노션 '이용 기록' 자동 입력 + 멤버쉽 현황 연결 (2026-12-30 대표) ----
+// 이용 기록 줄(사용자·이용일·사용 프로그램 근막이완컨디셔닝)을 만들고, 지금 쓰는 멤버쉽 현황 줄에 연결해야 잔액이 줄어든다.
+// 연결 칸이 이용 기록 쪽에 있으면 만들 때 같이 넣고(삽입 권한), 멤버쉽 현황 쪽에만 있으면 그 줄을 수정(업데이트 권한 필요).
+async function childDbs(pageId: string): Promise<{ id: string; title: string }[]> {
+  const kids = async (id: string) => (await notion<{ results: Block[] }>(`/blocks/${id}/children?page_size=100`)).results;
+  const top = await kids(pageId);
+  const out = top.filter((b) => b.type === "child_database").map((b) => ({ id: b.id, title: b.child_database?.title ?? "" }));
+  for (const cl of top.filter((b) => b.type === "column_list"))
+    for (const col of await kids(cl.id))
+      for (const b of await kids(col.id)) if (b.type === "child_database") out.push({ id: b.id, title: b.child_database?.title ?? "" });
+  return out;
+}
+
+/** 오늘 금액권 이용 기록 줄 수 (출석 화면에서 이미 적힌 만큼은 빼지 않게) */
+export async function walletUsesToday(pageId: string, date: string): Promise<number> {
+  if (process.env.DEMO_MODE === "1") return 0;
+  const db = (await childDbs(pageId)).find((d) => d.title.includes("이용 기록"));
+  if (!db) return 0;
+  const schema = (await notion<{ properties: Record<string, { type: string }> }>(`/databases/${db.id}`)).properties;
+  const dateKey = Object.entries(schema).find(([k, v]) => v.type === "date" && k.includes("이용"))?.[0];
+  if (!dateKey) return 0;
+  const r = await notion<{ results: Row[] }>(`/databases/${db.id}/query`, { method: "POST", body: JSON.stringify({ filter: { property: dateKey, date: { equals: date } }, page_size: 20 }) });
+  return r.results.length;
+}
+
+export async function autoWalletUse(pageId: string, user: string, date: string, slots = 1): Promise<{ ok: boolean; reason: string }> {
+  if (process.env.NOTION_AUTO_VISIT !== "1" || process.env.DEMO_MODE === "1") return { ok: false, reason: "꺼져 있음" };
+  if (slots <= 0) return { ok: false, reason: "차감할 타임 없음" };
+  const dbs = await childDbs(pageId);
+  const use = dbs.find((d) => d.title.includes("이용 기록"));
+  const mem = dbs.find((d) => d.title.includes("멤버쉽 현황") || d.title.includes("멤버십 현황"));
+  if (!use || !mem) return { ok: false, reason: "이용 기록·멤버쉽 현황 표를 못 찾음" };
+  const useSchema = (await notion<{ properties: Record<string, { type: string; relation?: { database_id?: string } }> }>(`/databases/${use.id}`)).properties;
+  const ent = Object.entries(useSchema);
+  const titleKey = ent.find(([, v]) => v.type === "title")?.[0];
+  const dateKey = ent.find(([k, v]) => v.type === "date" && k.includes("이용"))?.[0];
+  const progKey = ent.find(([k, v]) => v.type === "select" && k.includes("프로그램"))?.[0];
+  if (!titleKey || !dateKey) return { ok: false, reason: "사용자·이용일 칸을 못 찾음" };
+  const done = await walletUsesToday(pageId, date);
+  const toAdd = slots - done;
+  if (toAdd <= 0) return { ok: false, reason: "오늘 이용 기록 이미 있음" };
+  // 지금 쓰는 멤버쉽 현황 줄: 등록일이 가장 최근인 것
+  const memRows = (await notion<{ results: Row[] }>(`/databases/${mem.id}/query`, { method: "POST", body: JSON.stringify({ page_size: 20 }) })).results;
+  const cur = memRows
+    .map((r) => ({ r, d: dateOf(Object.entries(r.properties).find(([k, p]) => p.type === "date" && k.includes("등록"))?.[1]) }))
+    .sort((a, b) => b.d.localeCompare(a.d))[0]?.r;
+  if (!cur) return { ok: false, reason: "멤버쉽 현황 줄 없음" };
+  const norm = (id: string) => id.replace(/-/g, "");
+  const relHere = ent.find(([, v]) => v.type === "relation" && norm(v.relation?.database_id ?? "") === norm(mem.id))?.[0];
+  const created: string[] = [];
+  for (let i = 0; i < toAdd; i++) {
+    const props: Record<string, unknown> = {
+      [titleKey]: { title: [{ type: "text", text: { content: user } }] },
+      [dateKey]: { date: { start: date } },
+      ...(progKey ? { [progKey]: { select: { name: "근막이완컨디셔닝" } } } : {}),
+      ...(relHere ? { [relHere]: { relation: [{ id: cur.id }] } } : {}),
+    };
+    const p = await notion<{ id: string }>(`/pages`, { method: "POST", body: JSON.stringify({ parent: { database_id: use.id }, properties: props }) });
+    created.push(p.id);
+  }
+  if (relHere) return { ok: true, reason: `이용 기록 ${created.length}줄 + 연결` };
+  // 연결 칸이 멤버쉽 현황 쪽에만 있으면 그 줄에 추가 (노션 '콘텐츠 업데이트' 권한 필요)
+  const relThere = Object.entries(cur.properties).find(([, p]) => p.type === "relation")?.[0];
+  if (!relThere) return { ok: false, reason: "이용 기록 줄은 만들었지만 연결 칸을 못 찾음" };
+  const existing = ((cur.properties[relThere].relation as { id: string }[]) ?? []).map((x) => ({ id: x.id }));
+  try {
+    await notion(`/pages/${cur.id}`, { method: "PATCH", body: JSON.stringify({ properties: { [relThere]: { relation: [...existing, ...created.map((id) => ({ id }))] } } }) });
+  } catch (e) {
+    return { ok: false, reason: `이용 기록 줄은 만들었지만 연결 실패 (노션 '콘텐츠 업데이트' 권한 필요): ${String(e).slice(0, 80)}` };
+  }
+  return { ok: true, reason: `이용 기록 ${created.length}줄 + 멤버쉽 현황 연결` };
+}

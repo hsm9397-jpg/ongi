@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { staffAuthorized } from "@/lib/staffAuth";
 import { BRANCHES } from "@/config/branches";
-import { readAttendance, readAttendanceDays, readConsents, readMemberAttendance, readRegTerms } from "@/lib/checkin";
+import { readAutoVisitLog, readAttendance, readAttendanceDays, readConsents, readMemberAttendance, readRegTerms } from "@/lib/checkin";
 import { phonesFor, validMembers } from "@/lib/members";
 import { isValidDate, todayKst } from "@/lib/time";
 
@@ -59,6 +59,7 @@ export async function GET(req: Request) {
       }));
       return NextResponse.json({ items, names: names() }, NO);
     }
+    if (u.get("avlog")) return NextResponse.json({ items: await readAutoVisitLog() }, NO);
     const ns = u.get("noshow");
     if (ns && isValidDate(ns)) {
       const { noShows } = await import("@/lib/noshow");
