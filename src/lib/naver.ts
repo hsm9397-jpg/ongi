@@ -13,7 +13,8 @@ import { pipeline, visitsReady } from "./visits";
 import { addDays, kstDate } from "./time";
 
 /** 자동 등록을 켠 지점. 대표 테스트 끝나면 다른 지점 추가 (2026-12-30 대표: 1호점만) */
-export const NAVER_LIVE = new Set(["main"]);
+// 2026-12-30 대표: 선릉 제외 전 지점 켬 (1호점·PT 상담·2호점·신반포스퀘어)
+export const NAVER_LIVE = new Set(["main", "pt", "priv", "sbp"]);
 
 export type NaverParsed = { branch: Branch; name: string; product: string; date: string; hour: number; action: "new" | "cancel" | "change" | "other"; male: boolean };
 export type NaverLog = { at: string; branch: string; name: string; product: string; when: string; action: string; result: string; trainer?: string; raw: string };
