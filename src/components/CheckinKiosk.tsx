@@ -156,7 +156,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
               <div><small>남은 횟수</small><b>{sc.info.left}회</b></div>
             </div>
           )}
-          {sc.info?.kind === "wallet" && <div className="ck-pass"><div><small>금액권 잔액</small><b>{sc.info.balance}</b></div></div>}
+          {sc.info?.kind === "wallet" && <div className="ck-pass"><div><small>오늘 차감 후 잔액</small><b>{sc.info.balance}</b></div></div>}
           {sc.info?.kind === "sessions" && sc.info.left === 0 && <p className="ck-hint">이번이 마지막 회차예요. 재등록은 선생님께 문의해 주세요.</p>}
           <p className="ck-sub">{sc.kind === "new" ? <>작성해 주셔서 감사해요.<br />편하게 앉아 계시면 선생님이 안내해 드릴게요.</> : "오늘도 편안한 시간 되세요."}</p>
           <p className="ck-hint ck-tapback">다음 분은 화면을 눌러 주세요</p>

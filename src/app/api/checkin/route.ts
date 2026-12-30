@@ -13,12 +13,18 @@ const str = (v: unknown, n = 30) => (typeof v === "string" ? v.replace(/[\r\n\t]
 
 /** 매장 태블릿 출석: action = find(뒷번호) | member(회원 출석) | new(신규 동의 + 출석) */
 type PassInfo = { kind: "sessions"; today: number; left: number; total: number; recorded: boolean } | { kind: "wallet"; balance: string };
+const WALLET_FASCIA = 88000;
 async function passInfo(m: { id: string; name: string; group: string }): Promise<PassInfo | null> {
   if (m.group === "금액권") {
     const w = (await walletOf(m.id))[0];
     if (!w || w.balance == null) return null;
-    const b = typeof w.balance === "number" ? `${w.balance.toLocaleString("ko-KR")}원` : String(w.balance);
-    return { kind: "wallet", balance: b };
+    const num = typeof w.balance === "number" ? w.balance : Number(String(w.balance).replace(/[^\d.-]/g, ""));
+    if (!Number.isFinite(num)) return { kind: "wallet", balance: String(w.balance) };
+    // 2026-12-30 대표: 오늘 1회(근막이완 8.8만원)를 미리 뺀 금액. 노션 방문 기록에 오늘 회차가 이미 있으면 빼지 않음
+    const today = todayKst();
+    const recorded = process.env.DEMO_MODE === "1" ? false : (await visits(m.id).catch(() => [])).some((v) => v.date === today);
+    const after = recorded ? num : Math.max(0, num - WALLET_FASCIA);
+    return { kind: "wallet", balance: `${after.toLocaleString("ko-KR")}원` };
   }
   const left = await remainingOf(m.name, m.id);
   if (!left) return null;
