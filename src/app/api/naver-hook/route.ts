@@ -12,7 +12,14 @@ export async function POST(req: Request) {
   const qs = new URL(req.url).searchParams;
   const fromQuery = qs.has("text") || qs.has("title");
   try {
-    if (fromQuery) qs.forEach((v, k) => { body[k] = v; });
+    if (fromQuery) {
+      qs.forEach((v, k) => { body[k] = v; });
+      // MacroDroid는 알림 글자를 주소용으로 바꾸지 않아서 업체명의 "&"(PT&근막이완)에서 잘림 → title=…&text= 사이를 통째로 읽는다
+      const rawQ = new URL(req.url).search;
+      const m = rawQ.match(/[?&]title=([\s\S]*?)&text=([\s\S]*)$/);
+      const dec = (x: string) => { try { return decodeURIComponent(x.replace(/\+/g, " ")); } catch { return x; } };
+      if (m) { body.title = dec(m[1]); body.text = dec(m[2]); }
+    }
     else if (ct.includes("json")) body = await req.json();
     else { const f = await req.formData(); f.forEach((v, k) => { body[k] = String(v); }); }
   } catch {

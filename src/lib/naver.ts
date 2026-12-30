@@ -124,6 +124,16 @@ export async function handleNaver(title: string, text: string, now = new Date())
     if (pool.length === p.branch.trainers.length) pick = await pickTrainer(p.branch, p.date, p.hour, undefined, now, 400, -48);
     else for (const t of pool) { pick = await pickTrainer(p.branch, p.date, p.hour, t.id, now, 400, -48); if (pick) break; }
     if (!pick) {
+      // 선생님이 이미 직접 캘린더에 넣어 둔 경우 (제목에 이름) → 문자 없이 기록만
+      for (const t of p.branch.trainers) {
+        const cal = calendarIdOf(t);
+        if (!cal) continue;
+        const evs = await listEvents(cal, kstDate(p.date, 0), kstDate(addDays(p.date, 1), 0)).catch(() => []);
+        if (evs.some((e) => e.summary.includes(p.name) && Math.abs(e.start.getTime() - start.getTime()) < 31 * 60_000)) {
+          await log({ ...base, trainer: t.name, result: "이미 캘린더에 있음 (직접 등록)" });
+          return { ok: true, result: "이미 캘린더에 있음" };
+        }
+      }
       await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 첫 방문 예약 — 그 시간에 빈 선생님이 없어 캘린더에 넣지 못했어요. 직접 조정해 주세요.`);
       await log({ ...base, result: "빈 선생님 없음 (겹침)" });
       return { ok: false, result: "빈 선생님 없음" };
