@@ -87,7 +87,22 @@ export async function handleNaver(title: string, text: string, now = new Date())
   const when = fmtWhen(start);
   const base = { at, branch: p.branch.id, name: p.name, product: p.product, when, action: p.action, raw };
 
-  if (p.action === "new") {
+  // 변경: 같은 이름의 자동 등록 일정(앞뒤 60일)을 지우고 새 시간으로 다시 등록. 없으면 새로 등록 (2026-12-30)
+  let moved = "";
+  if (p.action === "change") {
+    for (const t of p.branch.trainers) {
+      const cal = calendarIdOf(t);
+      if (!cal) continue;
+      const evs = await listEvents(cal, new Date(now.getTime() - 86_400_000), new Date(now.getTime() + 60 * 86_400_000), undefined, { naver: "1" }).catch(() => []);
+      for (const e of evs.filter((e) => e.props?.name === p.name)) {
+        if (Math.abs(e.start.getTime() - start.getTime()) < 31 * 60_000) { await log({ ...base, trainer: t.name, result: "이미 그 시간에 등록됨" }); return { ok: true, result: "이미 그 시간에 등록됨" }; }
+        await deleteEvent(cal, e.id);
+        moved = fmtWhen(e.start);
+      }
+    }
+  }
+
+  if (p.action === "new" || p.action === "change") {
     const pool = p.male ? p.branch.trainers.filter((t) => !t.femaleOnly) : p.branch.trainers;
     if (!pool.length) {
       await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 (남성) — 남성 고객 받는 선생님이 설정돼 있지 않아 캘린더에 넣지 못했어요.`);
@@ -95,7 +110,7 @@ export async function handleNaver(title: string, text: string, now = new Date())
       return { ok: false, result: "남성 담당 선생님 없음" };
     }
     // 같은 예약이 이미 들어가 있으면 (새 예약 → 확정 알림 두 번) 건너뜀
-    for (const t of p.branch.trainers) {
+    for (const t of p.action === "new" ? p.branch.trainers : []) {
       const cal = calendarIdOf(t);
       if (!cal) continue;
       const evs = await listEvents(cal, kstDate(p.date, 0), kstDate(addDays(p.date, 1), 0), undefined, { naver: "1" }).catch(() => []);
@@ -125,8 +140,8 @@ export async function handleNaver(title: string, text: string, now = new Date())
       branch: p.branch.id,
       extra: { naver: "1" },
     });
-    await alimtalk({ type: "new", branch: p.branch, trainer: pick.trainer, name: `${p.name}(네이버 첫 방문)`, phone: "", when: pick.start });
-    await log({ ...base, trainer: pick.trainer.name, result: "캘린더 등록" });
+    await alimtalk({ type: "new", branch: p.branch, trainer: pick.trainer, name: `${p.name}(네이버 첫 방문${moved ? ` · ${moved}에서 변경` : ""})`, phone: "", when: pick.start });
+    await log({ ...base, trainer: pick.trainer.name, result: moved ? `캘린더 등록 (${moved} 일정에서 변경)` : "캘린더 등록" });
     return { ok: true, result: `${pick.trainer.name} 선생님 캘린더 등록` };
   }
 
