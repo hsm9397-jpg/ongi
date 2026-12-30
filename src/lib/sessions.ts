@@ -221,3 +221,46 @@ export function numberingIssues(vs: Visit[]): { nums: number[]; missing: number[
   if (!missing.length && !dup.length) return null;
   return { nums, missing, dup, since: cur[0].date, last: cur[cur.length - 1].date };
 }
+
+// ---- 출석 → 노션 방문 기록 자동 입력 (2026-12-30 대표) ----
+// Vercel env NOTION_AUTO_VISIT=1 일 때만 작동 (노션 연결에 '콘텐츠 입력' 권한 필요).
+// 오늘 날짜 회차가 이미 있으면(선생님이 적음) 쓰지 않는다. 회원권을 다 썼으면 새 회원권이 있을 때만 1부터.
+export async function autoVisit(name: string, pageId: string, date: string): Promise<{ ok: boolean; n?: number; reason: string }> {
+  if (process.env.NOTION_AUTO_VISIT !== "1" || process.env.DEMO_MODE === "1") return { ok: false, reason: "꺼져 있음" };
+  const db = await visitDb(pageId);
+  if (!db) return { ok: false, reason: "방문 기록 DB 없음" };
+  const group = await linkedGroup(name, pageId).catch(() => [{ name, id: pageId }]);
+  const [regLists, visitLists] = await Promise.all([
+    Promise.all([...new Set(group.map((g) => g.name))].map(registrations)),
+    Promise.all([...new Set(group.map((g) => g.id))].map(visits)),
+  ]);
+  const vs = visitLists.flat().sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
+  if (vs.some((v) => v.date === date)) return { ok: false, reason: "오늘 회차 이미 있음" };
+  const regs = regLists.flat().sort((a, b) => a.date.localeCompare(b.date));
+  if (!regs.length) return { ok: false, reason: "등록 이력 없음" };
+  let one = -1;
+  vs.forEach((v, i) => v.n === 1 && (one = i));
+  let n = 1;
+  if (one >= 0) {
+    const oneDate = vs[one].date;
+    const used = Math.max(...vs.slice(one).map((v) => v.n));
+    const cur = [...regs].reverse().find((r) => r.date <= oneDate);
+    const later = regs.filter((r) => r.date > oneDate);
+    if (cur && used < cur.total) n = used + 1;
+    else if (!later.length) return { ok: false, reason: "남은 회차 없음 (재등록 필요)" };
+  }
+  const schema = (await notion<{ properties: Record<string, { type: string }> }>(`/databases/${db}`)).properties;
+  const entries = Object.entries(schema);
+  const numKey = entries.find(([k]) => k.includes("회차"))?.[0];
+  const dateKey = entries.find(([, v]) => v.type === "date")?.[0];
+  const titleKey = entries.find(([, v]) => v.type === "title")?.[0];
+  if (!numKey || !dateKey) return { ok: false, reason: "회차·날짜 칸을 못 찾음" };
+  const text = (s: string) => [{ type: "text", text: { content: s } }];
+  const val = (type: string, s: string) =>
+    type === "number" ? { number: Number(s) } : type === "select" ? { select: { name: s } } : type === "title" ? { title: text(s) } : { rich_text: text(s) };
+  const props: Record<string, unknown> = { [numKey]: val(schema[numKey].type, String(n)), [dateKey]: { date: { start: date } } };
+  if (titleKey && titleKey !== numKey) props[titleKey] = { title: text("태블릿 출석") };
+  await notion(`/pages`, { method: "POST", body: JSON.stringify({ parent: { database_id: db }, properties: props }) });
+  cache.clear();
+  return { ok: true, n, reason: `${n}회차 입력` };
+}

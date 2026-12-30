@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { remainingOf, visits, walletOf } from "@/lib/sessions";
+import { NextResponse, after } from "next/server";
+import { autoVisit, remainingOf, visits, walletOf } from "@/lib/sessions";
 import { BRANCHES, phoneOf } from "@/config/branches";
 import { LAST_SESSION_TEMPLATE, sendAlim } from "@/lib/alimtalk";
 import { memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
@@ -96,6 +96,8 @@ export async function POST(req: Request) {
       await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: trainerName, terms, ...(left != null ? { left } : {}) }, { id, sharer });
       // 남은 횟수 1회 이하 → 담당 선생님께 재등록 상담 알림톡 (템플릿 검수 후 LAST_SESSION_TEMPLATE에 ID 넣으면 발송)
       if (left != null && left <= 1 && trainerName) await lastSessionAlert(sharer ?? name, trainerName, branch.name, left).catch(() => null);
+      // 노션 방문 기록 자동 입력 (횟수권만, 응답 뒤에 처리)
+      if (m && m.group !== "금액권") after(async () => { const r = await autoVisit(m.name, m.id, todayKst(now)).catch((e) => ({ ok: false, reason: String(e).slice(0, 120) })); console.log("autoVisit", m.name, r.reason); });
       return NextResponse.json({ ok: true, name: sharer ?? name, info });
     }
     if (body.action === "terms") {
