@@ -49,13 +49,20 @@ export async function GET(req: Request) {
       return NextResponse.json({ items, names: names() }, NO);
     }
     if (u.get("consents")) {
-      const [cs, list] = await Promise.all([readConsents(), validMembers()]);
+      const [cs, list, rt] = await Promise.all([readConsents(), validMembers(), readRegTerms()]);
+      const regPhones = new Set(rt.map((r) => r.phone));
       const valid = new Set((list ?? []).flatMap((m) => [m.name, ...(m.sharers ?? []).map((x) => x.name)]));
       const items = await Promise.all(cs.map(async (c) => {
         const member = valid.has(c.name) && (process.env.DEMO_MODE === "1" || (await phonesFor(c.name).catch(() => [] as string[])).includes(c.phone));
-        return { name: c.name, phone: c.phone, at: c.at, branch: c.branch, paths: c.paths ?? [], referrer: c.referrer ?? "", care: c.care, member };
+        // 등록 = 노션 유효 회원 확인 또는 태블릿 등록 약관 동의(같은 번호) — 전환율용 (2026-12-30)
+        return { name: c.name, phone: c.phone, at: c.at, branch: c.branch, paths: c.paths ?? [], referrer: c.referrer ?? "", care: c.care, member, reg: member || regPhones.has(c.phone) };
       }));
       return NextResponse.json({ items, names: names() }, NO);
+    }
+    const ns = u.get("noshow");
+    if (ns && isValidDate(ns)) {
+      const { noShows } = await import("@/lib/noshow");
+      return NextResponse.json({ ...(await noShows(ns)), names: names() }, NO);
     }
     const d = u.get("date");
     const date = isValidDate(d) ? d : todayKst();

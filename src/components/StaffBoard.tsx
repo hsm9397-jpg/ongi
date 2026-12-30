@@ -596,9 +596,11 @@ function VocBoard({ staffKey }: { staffKey: string }) {
 // ---- 약관 동의 기록 (2026-12-17 대표) ----
 type AgreeRes = { version: string; agreed: { name: string; trainer: string; at: string }[]; pending: { name: string; trainer: string }[]; total: number };
 // ---- 출석 (2026-12-29 대표): 매장 태블릿 /출석 기록 ----
-type AttRow = { at: string; branch: string; name: string; kind: "member" | "new"; sharer?: string; trainer?: string; terms?: "already" | "now"; care?: "ok" | "ask"; proc?: "ok" | "ask" };
+type AttRow = { at: string; branch: string; name: string; kind: "member" | "new"; sharer?: string; trainer?: string; terms?: "already" | "now"; care?: "ok" | "ask"; proc?: "ok" | "ask"; left?: number };
+type NoShow = { branch: string; trainer: string; time: string; title: string; trial: boolean; came: boolean };
 function Attendance({ staffKey }: { staffKey: string }) {
-  const [mode, setMode] = useState<"day" | "member" | "new" | "terms">("day");
+  const [mode, setMode] = useState<"day" | "member" | "noshow" | "new" | "terms">("day");
+  const [ns, setNs] = useState<NoShow[] | null>(null);
   const [tm, setTm] = useState<TermItem[] | null>(null);
   const [nq, setNq] = useState(""); // 신규 동의서·약관 동의(태블릿) 이름 검색 (2026-12-30 대표)
   const hit = (x: { name: string; phone: string }) => { const k = nq.trim(); return !k || x.name.includes(k) || (/^\d+$/.test(k) && x.phone.includes(k)); };
@@ -615,6 +617,11 @@ function Attendance({ staffKey }: { staffKey: string }) {
     if (mode !== "day") return;
     setRows(null); setErr("");
     get(`date=${date}`).then((j) => (j.error ? setErr(j.error) : (setRows(j.rows), setNames(j.names ?? {})))).catch(() => setErr("출석 기록을 불러오지 못했어요."));
+  }, [get, date, mode]);
+  useEffect(() => {
+    if (mode !== "noshow") return;
+    setNs(null); setErr("");
+    get(`noshow=${date}`).then((j) => (j.error ? setErr(j.error) : (setNs(j.items), setNames(j.names ?? {})))).catch(() => setErr("노쇼 확인을 불러오지 못했어요."));
   }, [get, date, mode]);
   useEffect(() => {
     if (mode !== "new" || cs) return;
@@ -650,6 +657,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
           <div>
             <button className="att-btn" aria-pressed={mode === "day"} onClick={() => setMode("day")}>날짜별</button>
             <button className="att-btn" aria-pressed={mode === "member"} onClick={() => setMode("member")}>회원별</button>
+            <button className="att-btn" aria-pressed={mode === "noshow"} onClick={() => setMode("noshow")}>노쇼 확인</button>
           </div>
         </div>
         <div className="att-box">
@@ -679,6 +687,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
                       <b>{hm(r.at)} {r.name}</b>
                       <small>
                         {r.kind === "new" ? "🆕 신규 · 동의서 작성" : `회원${r.trainer ? ` · ${r.trainer}` : ""}${r.sharer ? ` · ${r.sharer} 공유` : ""}`}
+                        {r.left != null ? (r.left <= 1 ? ` · 🔔 남은 ${r.left}회 (재등록 상담)` : ` · 남은 ${r.left}회`) : ""}
                         {r.terms === "now" && r.kind === "member" ? " · 약관 오늘 동의" : ""}
                         {r.care === "ask" ? " · ⚠️ 사전 동의 설명 요청" : ""}
                         {r.proc === "ask" ? " · ⚠️ 진행 전 상담 요청" : ""}
@@ -686,6 +695,25 @@ function Attendance({ staffKey }: { staffKey: string }) {
                     </li>
                   ))}
                 </ul>
+              </div>
+            );
+          })}
+        </>
+      )}
+      {mode === "noshow" && (
+        <>
+          <p className="vnote">캘린더 예약 중 그날 태블릿 출석이 없는 분이에요. 태블릿을 쓴 지점만, 끝난 일정만 봐요. 출석을 깜빡한 경우도 여기에 나오니 담당 선생님이 확인해 주세요.</p>
+          <div className="toolbar att-tools"><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
+          {ns && !ns.length && <p className="vnote">이 날 확인할 예약이 없어요 (태블릿 출석이 없는 지점은 제외).</p>}
+          {[...new Set((ns ?? []).map((x) => x.branch))].map((b) => {
+            const list = (ns ?? []).filter((x) => x.branch === b);
+            const miss = list.filter((x) => !x.came);
+            return (
+              <div key={b} className="branch visits">
+                <h3>{names[b] ?? b} <small>예약 {list.length} · 출석 {list.length - miss.length} · 미확인 {miss.length}</small></h3>
+                {miss.length ? (
+                  <ul className="sc-list">{miss.map((x, i) => <li key={i}><b>❗ {x.time} {x.title}</b><small>{x.trainer}{x.trial ? " · 첫 방문(동의서 없음)" : " · 출석 기록 없음"}</small></li>)}</ul>
+                ) : <p className="vnote">모두 출석했어요.</p>}
               </div>
             );
           })}
@@ -711,6 +739,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
       {mode === "new" && (
         <>
           <p className="vnote">태블릿 &ldquo;처음 왔어요&rdquo;로 동의서를 낸 분이에요. 노션 유효 회원 리스트에 같은 이름·번호가 있으면 <b>회원 등록</b>, 없으면 <b>첫 방문만</b>으로 보여요. 마지막 작성일로부터 1년 뒤 자동 삭제돼요.</p>
+          {cs && <Conversion cs={cs} names={names} />}
           {cs && nameSearch}
           {cs && (
             <div className="toolbar att-tools">
@@ -756,7 +785,30 @@ function Attendance({ staffKey }: { staffKey: string }) {
 }
 type Person = { id: string; name: string; trainer: string; owner?: string; visits: { at: string; branch: string }[] };
 type TermItem = { name: string; phone: string; branch: string; at: string; member: boolean };
-type NewItem = { name: string; phone: string; at: string; branch: string; paths: string[]; referrer: string; care: "ok" | "ask"; member: boolean };
+type NewItem = { name: string; phone: string; at: string; branch: string; paths: string[]; referrer: string; care: "ok" | "ask"; member: boolean; reg?: boolean };
+/** 첫 방문 → 등록 전환율 (2026-12-30 대표). 등록 = 노션 회원 확인 또는 태블릿 등록 약관 동의(같은 번호) */
+function Conversion({ cs, names }: { cs: NewItem[]; names: Record<string, string> }) {
+  const months = [...new Set(cs.map((c) => c.at.slice(0, 7)))].sort().reverse();
+  const [m, setM] = useState<string>("all");
+  const list = m === "all" ? cs : cs.filter((c) => c.at.startsWith(m));
+  const rows = [...new Set(list.map((c) => c.branch))].map((b) => {
+    const xs = list.filter((c) => c.branch === b);
+    const reg = xs.filter((c) => c.reg ?? c.member).length;
+    return { b, n: xs.length, reg };
+  });
+  const tot = list.length, totReg = list.filter((c) => c.reg ?? c.member).length;
+  const pct = (a: number, n: number) => (n ? `${Math.round((a / n) * 100)}%` : "-");
+  return (
+    <div className="branch visits">
+      <h3>첫 방문 → 등록 <small>전체 {tot}명 중 {totReg}명 · {pct(totReg, tot)}</small></h3>
+      <div className="toolbar att-tools">
+        <button className="btn-ghost" aria-pressed={m === "all"} onClick={() => setM("all")}>전체</button>
+        {months.slice(0, 4).map((x) => <button key={x} className="btn-ghost" aria-pressed={m === x} onClick={() => setM(x)}>{Number(x.slice(5))}월</button>)}
+      </div>
+      <ul className="sc-list">{rows.map((r) => <li key={r.b}><b>{names[r.b] ?? r.b}</b><small>첫 방문 {r.n} · 등록 {r.reg} · 전환율 {pct(r.reg, r.n)}</small></li>)}</ul>
+    </div>
+  );
+}
 
 function TermsAgree({ staffKey }: { staffKey: string }) {
   const [res, setRes] = useState<AgreeRes | null>(null);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { remainingOf, visits, walletOf } from "@/lib/sessions";
-import { BRANCHES } from "@/config/branches";
+import { BRANCHES, phoneOf } from "@/config/branches";
+import { LAST_SESSION_TEMPLATE, sendAlim } from "@/lib/alimtalk";
 import { memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
 import { kioskToken, readKioskToken, findAnyByLast4, belongsTo, recordAttendance, saveConsent, saveRegTerms } from "@/lib/checkin";
 import { hasAgreed, recordAgree } from "@/lib/termsLog";
@@ -14,6 +15,13 @@ const str = (v: unknown, n = 30) => (typeof v === "string" ? v.replace(/[\r\n\t]
 /** 매장 태블릿 출석: action = find(뒷번호) | member(회원 출석) | new(신규 동의 + 출석) */
 type PassInfo = { kind: "sessions"; today: number; left: number; total: number; recorded: boolean } | { kind: "wallet"; balance: string };
 const WALLET_FASCIA = 88000;
+async function lastSessionAlert(name: string, trainerName: string, branchName: string, left: number) {
+  if (!LAST_SESSION_TEMPLATE) return;
+  const t = BRANCHES.flatMap((b) => b.trainers).find((x) => x.name === trainerName);
+  const ph = t ? phoneOf(t) : undefined;
+  if (!ph || ph.replace(/\D/g, "").length < 10) return;
+  await sendAlim(ph, LAST_SESSION_TEMPLATE, { "#{회원명}": name, "#{지점}": branchName, "#{잔여}": String(left), "#{담당자}": trainerName });
+}
 async function passInfo(m: { id: string; name: string; group: string }): Promise<PassInfo | null> {
   if (m.group === "금액권") {
     const w = (await walletOf(m.id))[0];
@@ -81,9 +89,13 @@ export async function POST(req: Request) {
         await recordAgree({ id, name, ...(sharer ? { sharer } : {}), at: now.toISOString(), ua: "출석 태블릿 " + ua });
         terms = "now";
       }
-      await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: m?.trainer ?? m?.group, terms }, { id, sharer });
       // 출석 완료 화면에 오늘 회차·남은 횟수 (금액권은 잔액) — 늦으면 생략 (2026-12-30 대표)
       const info = m ? await Promise.race([passInfo(m), new Promise<null>((r) => setTimeout(() => r(null), 5000))]).catch(() => null) : null;
+      const left = info?.kind === "sessions" ? info.left : undefined;
+      const trainerName = m?.trainer ?? m?.group;
+      await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: trainerName, terms, ...(left != null ? { left } : {}) }, { id, sharer });
+      // 남은 횟수 1회 이하 → 담당 선생님께 재등록 상담 알림톡 (템플릿 검수 후 LAST_SESSION_TEMPLATE에 ID 넣으면 발송)
+      if (left != null && left <= 1 && trainerName) await lastSessionAlert(sharer ?? name, trainerName, branch.name, left).catch(() => null);
       return NextResponse.json({ ok: true, name: sharer ?? name, info });
     }
     if (body.action === "terms") {

@@ -27,6 +27,9 @@ export const ALIMTALK_TEMPLATES = {
   afterTrial: "KA01TP261208034602067bHj3yn6sOvN", // 2026-12-08 새 템플릿 (이전 KA01TP260921130621048h3HqArYcdxs)
 } as const;
 
+/** 마지막 회차 알림 (선생님용, 2026-12-30 대표). 변수: 회원명·지점·잔여·담당자. 검수 승인 후 ID를 넣으면 출석 때 자동 발송 */
+export const LAST_SESSION_TEMPLATE = "";
+
 /** 담당 선생님용 템플릿. 2026-11-10부터 회원과 같은 템플릿을 씀 (따로 바꾸고 싶으면 여기만 수정) */
 export const STAFF_TEMPLATES: Partial<Record<keyof typeof ALIMTALK_TEMPLATES, string>> = {
   new: "KA01TP261110025711564wymi58lDVP1",

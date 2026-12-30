@@ -19,6 +19,8 @@ export type AttRow = {
   at: string; branch: string; name: string; kind: "member" | "new";
   sharer?: string; trainer?: string; terms?: "already" | "now";
   care?: "ok" | "ask"; proc?: "ok" | "ask"; phone?: string;
+  /** 출석 후 남은 횟수 (횟수권만, 2026-12-30) */
+  left?: number;
 };
 export type Consent = {
   name: string; phone: string; birth?: string; gender?: string; region?: string; paths?: string[]; referrer?: string;

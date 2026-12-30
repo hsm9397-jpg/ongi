@@ -1,4 +1,4 @@
-// 체험자 연락처 찾기: 홈페이지 예약 정보 → 캘린더 일정 메모의 번호 → 노션 '체험자(지점)' DB(직원이 네이버에서 옮겨 적는 곳)
+// 체험자 연락처 찾기: 홈페이지 예약 정보 → 캘린더 일정 메모의 번호 → 그날 태블릿 첫 방문 동의서 → 노션 '체험자(지점)' DB(직원이 네이버에서 옮겨 적는 곳)
 import { notion, normName, plainText } from "./notion";
 import { kstHourMinute } from "./time";
 
@@ -57,6 +57,10 @@ export async function trialPhone(ev: { summary: string; description?: string; st
   if (inDesc) return { name, phone: inDesc, from: "캘린더 메모" };
   if (!name) return { name, phone: "", from: "" };
   const date = kstHourMinute(ev.start).date;
+  // 2026-12-30 대표: 그날 매장 태블릿 첫 방문 동의서에 같은 이름이 있으면 그 번호 (네이버 예약은 연락처가 없음)
+  const { readAttendance } = await import("./checkin");
+  const kiosk = [...new Set((await readAttendance(date).catch(() => [])).filter((r) => r.kind === "new" && r.phone && normName(r.name) === name && (!last4 || r.phone.endsWith(last4))).map((r) => r.phone!))];
+  if (kiosk.length === 1) return { name, phone: kiosk[0], from: "태블릿 동의서" };
   const rows = (await trialRows()).filter((r) => r.name === name && (!last4 || r.phone.endsWith(last4)));
   const sameDay = [...new Set(rows.filter((r) => r.date === date).map((r) => r.phone))];
   if (sameDay.length === 1) return { name, phone: sameDay[0], from: "노션 체험자 DB" };
