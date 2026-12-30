@@ -1,6 +1,6 @@
 import { BOOKING, Branch, Trainer, calendarIdOf, trainerHoursOn, validHour } from "@/config/branches";
 import { CalEvent, listEvents } from "./google";
-import { addDays, kstDate, todayKst } from "./time";
+import { addDays, kstDate, kstHourMinute, todayKst } from "./time";
 
 export type Slot = { hour: number; available: boolean };
 export type DaySlots = Record<string, Slot[]>; // 'YYYY-MM-DD' -> slots
@@ -53,7 +53,25 @@ function hoursFor(branch: Branch, opens: Opens, date: string, onlyTrainer?: stri
   return [...hs].sort((a, b) => a - b);
 }
 
-function slotState(branch: Branch, busy: Busy, opens: Opens, date: string, hour: number, start: Date, onlyTrainer?: string) {
+/** 그 선생님의 그날 첫 타임 (평소 시간대 + '오픈' 일정 중 가장 이른 시각) */
+function firstHourOf(branch: Branch, opens: Opens, t: Trainer, date: string): number | null {
+  const hs = [...trainerHoursOn(branch, t, date)];
+  for (const o of opens.get(t.id) ?? []) {
+    const { date: d, hour, minute } = kstHourMinute(o.start);
+    if (d === date) hs.push(hour + minute / 60);
+  }
+  return hs.length ? Math.min(...hs) : null;
+}
+
+/** 2026-12-31 대표: 밤 9시 이후에는 다음 날 각 선생님의 첫 타임은 홈페이지로 못 잡음 (비어 있어도) */
+function lateNightFirst(branch: Branch, opens: Opens, t: Trainer, date: string, hour: number, now?: Date) {
+  if (!now) return false;
+  const k = kstHourMinute(now);
+  if (k.hour < 21 || date !== addDays(k.date, 1)) return false;
+  return firstHourOf(branch, opens, t, date) === hour;
+}
+
+function slotState(branch: Branch, busy: Busy, opens: Opens, date: string, hour: number, start: Date, onlyTrainer?: string, now?: Date) {
   // 캘린더에는 정시 1시간 한 칸으로 잡는다 (예: 15:00~16:00, 이름이 보이게 · 2026-11-09 대표)
   const end = new Date(start.getTime() + BOOKING.calendarMinutes * 60_000);
   // 일정이 그 정시 한 시간(예: 13:00~14:00) 안에 조금이라도 걸치면 그 타임은 막는다.
@@ -64,7 +82,7 @@ function slotState(branch: Branch, busy: Busy, opens: Opens, date: string, hour:
   const bedsUsed = branch.trainers.filter((t) =>
     (busy.get(t.id) ?? []).some((e) => !e.allDay && overlaps(e, start, hourEnd))
   ).length;
-  const free = branch.trainers.filter((t) => !t.selfBook && !busyTrainers.includes(t) && works(branch, opens, t, date, hour, start, end));
+  const free = branch.trainers.filter((t) => !t.selfBook && !busyTrainers.includes(t) && works(branch, opens, t, date, hour, start, end) && !lateNightFirst(branch, opens, t, date, hour, now));
   const candidates = onlyTrainer ? free.filter((t) => t.id === onlyTrainer) : free;
   return { available: bedsUsed < branch.beds && candidates.length > 0, candidates, end };
 }
@@ -95,7 +113,7 @@ export async function getAvailability(branch: Branch, trainerId?: string, now = 
     const slots: Slot[] = [];
     for (const h of hoursFor(branch, opens, date, trainerId)) {
       const start = bookableStart(date, h, now, leadHours);
-      slots.push({ hour: h, available: !!start && slotState(branch, busy, opens, date, h, start, trainerId).available });
+      slots.push({ hour: h, available: !!start && slotState(branch, busy, opens, date, h, start, trainerId, leadHours >= 0 ? now : undefined).available });
     }
     out[date] = slots;
   }
@@ -118,7 +136,7 @@ export async function pickTrainer(
   if (!start) return null;
   const opens: Opens = new Map();
   const busy = await loadBusy(branch, kstDate(date, 0), kstDate(addDays(date, 1), 0), opens);
-  const st = slotState(branch, busy, opens, date, hour, start, trainerId);
+  const st = slotState(branch, busy, opens, date, hour, start, trainerId, leadHours >= 0 ? now : undefined); // 네이버 자동 등록(leadHours<0)은 제외
   if (!st.available) return null;
   const load = (t: Trainer) => (busy.get(t.id) ?? []).filter((e) => !e.allDay).length;
   const trainer = [...st.candidates].sort((a, b) => load(a) - load(b))[0];
