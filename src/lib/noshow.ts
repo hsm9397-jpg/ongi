@@ -11,7 +11,7 @@ const SKIP = /오픈|휴무|휴가|오프|off|회의|교육|점심|미팅|개인
 
 export function namesInTitle(summary: string): string[] {
   return summary.split(/[\/,]/).flatMap((part) => {
-    const m = part.replace(/체험|상담|근막이완|근막|PT|\d+\s*\/\s*\d+/gi, " ").trim().match(/^([가-힣](?:\s?[가-힣]){1,3})(?![가-힣])/);
+    const m = part.replace(/체험|상담|리뷰|근막이완|근막|PT|\d+\s*\/\s*\d+/gi, " ").trim().match(/^([가-힣](?:\s?[가-힣]){1,3})(?![가-힣])/);
     return m ? [normName(m[1])] : [];
   });
 }
