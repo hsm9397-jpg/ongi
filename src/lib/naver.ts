@@ -156,6 +156,7 @@ export async function handleNaver(title: string, text: string, now = new Date())
       name: p.name,
       branch: p.branch.id,
       extra: { naver: "1" },
+      colorId: "6", // 주황(귤색) — 네이버 첫 방문 (2026-12-30 대표)
     });
     await alimtalk({ type: "new", branch: p.branch, trainer: pick.trainer, name: `${p.name}(네이버 첫 방문${moved ? ` · ${moved}에서 변경` : ""})`, phone: "", when: pick.start });
     await log({ ...base, trainer: pick.trainer.name, result: moved ? `캘린더 등록 (${moved} 일정에서 변경)` : "캘린더 등록" });
