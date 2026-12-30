@@ -4,10 +4,10 @@
 // → 지점(업체명)·이름·상품·일시·새 예약/취소를 읽어 빈 선생님 캘린더에 "이름 체험"을 넣고(취소면 지움), 선생님에게 알림톡.
 // 알림에는 연락처가 없어서 고객 알림톡은 보내지 않는다 (네이버가 고객에게 확정 문자를 보냄).
 import crypto from "node:crypto";
-import { BRANCHES, Branch, Trainer, calendarIdOf } from "@/config/branches";
+import { BRANCHES, Branch, Trainer, calendarIdOf, phoneOf } from "@/config/branches";
 import { pickTrainer } from "./availability";
 import { createEvent, deleteEvent, listEvents } from "./google";
-import { alimtalk } from "./alimtalk";
+import { alimtalk, alimVariables, sendAlim, STAFF_TEMPLATES, ALIMTALK_TEMPLATES } from "./alimtalk";
 import { adminSms, fmtWhen } from "./notify";
 import { pipeline, visitsReady } from "./visits";
 import { addDays, kstDate } from "./time";
@@ -141,8 +141,11 @@ export async function handleNaver(title: string, text: string, now = new Date())
           return { ok: true, result: "이미 캘린더에 있음" };
         }
       }
-      await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 첫 방문 예약 — 그 시간에 빈 선생님이 없어 캘린더에 넣지 못했어요. 직접 조정해 주세요.`);
-      await log({ ...base, result: "빈 선생님 없음 (겹침)" });
+      await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 첫 방문 예약 — 그 시간에 빈 선생님이 없어 캘린더에 넣지 못했어요. 지점 선생님들께도 알림톡을 보냈어요.`);
+      // 2026-12-30 대표: 겹치면 캘린더엔 안 넣고 그 지점 선생님 전원에게 알림톡 → 누가 받을지 정함
+      const vars = alimVariables({ type: "new", branch: p.branch, trainer: { ...p.branch.trainers[0], name: "미배정 (자리 겹침, 확인 필요)" }, name: `${p.name}(네이버 첫 방문)`, phone: "", when: start });
+      for (const t of p.branch.trainers) { const ph = phoneOf(t); if (ph && ph.length >= 10) await sendAlim(ph, STAFF_TEMPLATES.new ?? ALIMTALK_TEMPLATES.new, vars).catch(() => false); }
+      await log({ ...base, result: "빈 선생님 없음 (겹침) · 지점 선생님 전원 알림" });
       return { ok: false, result: "빈 선생님 없음" };
     }
     const cal = calendarIdOf(pick.trainer)!;
