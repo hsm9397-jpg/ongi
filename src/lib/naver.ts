@@ -13,8 +13,15 @@ import { pipeline, visitsReady } from "./visits";
 import { addDays, kstDate } from "./time";
 
 /** 자동 등록을 켠 지점. 대표 테스트 끝나면 다른 지점 추가 (2026-12-30 대표: 1호점만) */
-// 2026-12-30 대표: 선릉 제외 전 지점 켬 (1호점·PT 상담·2호점·신반포스퀘어)
-export const NAVER_LIVE = new Set(["main", "pt", "priv", "sbp"]);
+// 2026-12-30 대표: 전 지점 켬 (선릉은 상품 2개로 나눈 뒤 18:55에 켬)
+export const NAVER_LIVE = new Set(["main", "pt", "priv", "sbp", "sl"]);
+
+/** 상품별 담당 후보 (순서 = 우선순위). 2026-12-30 대표: 선릉은 "여자 선생님 희망" 상품 → 이정민, 그 외(첫 방문 30%) → 허재성 우선, 비어 있지 않으면 송효재 */
+function poolFor(p: NaverParsed): Trainer[] {
+  const by = (ids: string[]) => ids.map((id) => p.branch.trainers.find((t) => t.id === id)).filter((t): t is Trainer => !!t);
+  if (p.branch.id === "sl") return /여자|여성/.test(p.product) ? by(["ljm"]) : by(["hjs", "shj"]);
+  return p.male ? p.branch.trainers.filter((t) => !t.femaleOnly) : p.branch.trainers;
+}
 
 export type NaverParsed = { branch: Branch; name: string; product: string; date: string; hour: number; action: "new" | "cancel" | "change" | "other"; male: boolean };
 export type NaverLog = { at: string; branch: string; name: string; product: string; when: string; action: string; result: string; trainer?: string; raw: string };
@@ -111,7 +118,7 @@ export async function handleNaver(title: string, text: string, now = new Date())
   }
 
   if (p.action === "new" || p.action === "change") {
-    const pool = p.male ? p.branch.trainers.filter((t) => !t.femaleOnly) : p.branch.trainers;
+    const pool = poolFor(p);
     if (!pool.length) {
       await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 (남성) — 남성 고객 받는 선생님이 설정돼 있지 않아 캘린더에 넣지 못했어요.`);
       await log({ ...base, result: "남성 담당 선생님 없음" });
@@ -127,7 +134,7 @@ export async function handleNaver(title: string, text: string, now = new Date())
         return { ok: true, result: "이미 등록됨" };
       }
     }
-    // 빈 선생님 중 그날 일정이 가장 적은 선생님 (남성이면 남성 받는 선생님만)
+    // 빈 선생님 중 그날 일정이 가장 적은 선생님 (남성이면 남성 받는 선생님만, 선릉은 poolFor 순서대로)
     let pick: { trainer: Trainer; start: Date; end: Date } | null = null;
     if (pool.length === p.branch.trainers.length) pick = await pickTrainer(p.branch, p.date, p.hour, undefined, now, 400, -48);
     else for (const t of pool) { pick = await pickTrainer(p.branch, p.date, p.hour, t.id, now, 400, -48); if (pick) break; }
