@@ -40,7 +40,8 @@ export function parseNaver(title: string, text: string): NaverParsed | { error: 
   const [, rawName, product, y, mo, d, ampm, hh, mm, rest] = m;
   let hour = Number(hh) % 12 + (ampm === "오후" ? 12 : 0);
   if (Number(mm) >= 30) hour += 0.5;
-  const action = /취소/.test(rest) ? "cancel" : /변경/.test(rest) ? "change" : /새로운 예약|예약이 (접수|확정)|신규/.test(rest) ? "new" : "other";
+  // "새로운 예약"·"예약 확정" 둘 다 등록으로 (이미 있으면 건너뜀)
+  const action = /취소/.test(rest) ? "cancel" : /변경/.test(rest) ? "change" : /새로운 예약|확정|접수|신규/.test(rest) ? "new" : "other";
   return {
     branch,
     name: rawName.trim(),
@@ -76,9 +77,10 @@ export async function handleNaver(title: string, text: string, now = new Date())
   const p = parseNaver(title, text);
   const at = now.toISOString();
   if ("error" in p) {
-    // 예약 알림이 아닌 것(리뷰 등)은 조용히 넘김, 예약 알림인데 못 읽으면 관리자 문자
-    if (/예약/.test(text)) await adminSms(`[온기 네이버 자동 등록] 알림을 읽지 못했어요 (${p.error}). 직접 확인해 주세요.\n${raw.slice(0, 120)}`);
-    await log({ at, branch: "", name: "", product: "", when: "", action: "", result: p.error, raw });
+    // 예약 알림이 아닌 것(리뷰, "확정이 필요한 예약건" 안내 등)은 기록만, "○○님, … 오전/오후" 모양인데 못 읽으면 관리자 문자
+    if (/님,/.test(text) && /오전|오후/.test(text)) await adminSms(`[온기 네이버 자동 등록] 알림을 읽지 못했어요 (${p.error}). 직접 확인해 주세요.\n${raw.slice(0, 120)}`);
+    const ignore = !/님,/.test(text);
+    await log({ at, branch: "", name: "", product: "", when: "", action: "", result: ignore ? "예약 알림 아님 (무시)" : p.error, raw });
     return { ok: false, result: p.error };
   }
   const start = kstDate(p.date, Math.floor(p.hour), p.hour % 1 ? 30 : 0);
@@ -91,6 +93,16 @@ export async function handleNaver(title: string, text: string, now = new Date())
       await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 (남성) — 남성 고객 받는 선생님이 설정돼 있지 않아 캘린더에 넣지 못했어요.`);
       await log({ ...base, result: "남성 담당 선생님 없음" });
       return { ok: false, result: "남성 담당 선생님 없음" };
+    }
+    // 같은 예약이 이미 들어가 있으면 (새 예약 → 확정 알림 두 번) 건너뜀
+    for (const t of p.branch.trainers) {
+      const cal = calendarIdOf(t);
+      if (!cal) continue;
+      const evs = await listEvents(cal, kstDate(p.date, 0), kstDate(addDays(p.date, 1), 0), undefined, { naver: "1" }).catch(() => []);
+      if (evs.some((e) => e.props?.name === p.name && Math.abs(e.start.getTime() - start.getTime()) < 31 * 60_000)) {
+        await log({ ...base, trainer: t.name, result: "이미 등록됨" });
+        return { ok: true, result: "이미 등록됨" };
+      }
     }
     // 빈 선생님 중 그날 일정이 가장 적은 선생님 (남성이면 남성 받는 선생님만)
     let pick: { trainer: Trainer; start: Date; end: Date } | null = null;
@@ -137,6 +149,10 @@ export async function handleNaver(title: string, text: string, now = new Date())
     return { ok: false, result: "취소할 일정 못 찾음" };
   }
 
+  if (p.action === "other") {
+    await log({ ...base, result: "기록만 (처리할 내용 없음)" });
+    return { ok: true, result: "기록만" };
+  }
   // 변경 알림은 새 시간만 알려줘서 이전 일정을 확실히 찾기 어려움 → 관리자에게 알림만
   await adminSms(`[온기 네이버] ${p.branch.short} ${p.name}님 예약 ${p.action === "change" ? "변경" : "알림"} (${when}). 캘린더를 직접 확인해 주세요.`);
   await log({ ...base, result: "직접 확인 요청" });
