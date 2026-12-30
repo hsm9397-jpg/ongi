@@ -146,3 +146,7 @@
 .ck-price li.ck-wrow{flex-wrap:nowrap}
 .ck-price li.ck-wrow span{flex:none}
 .ck-price li.ck-wrow small{flex:1;width:auto;text-align:center}
+.ck-pass{display:flex;gap:18px;justify-content:center;margin:18px 0 6px}
+.ck-pass>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:150px;padding:16px 22px;border:1.5px solid rgba(140,104,73,.3);border-radius:18px;background:rgba(255,255,255,.4)}
+.ck-pass small{font-size:17px;color:#8c6849}
+.ck-pass b{font-size:34px;color:#b4673f}

@@ -10,7 +10,8 @@ type B = { id: string; name: string };
 type Item = { label: string; token: string; agreed: boolean | null };
 type Screen =
   | { s: "home" } | { s: "pad" } | { s: "pick"; items: Item[] } | { s: "terms"; item: Item }
-  | { s: "new"; step: number } | { s: "reg" } | { s: "done"; name: string; kind: "member" | "new" };
+  | { s: "new"; step: number } | { s: "reg" } | { s: "done"; name: string; kind: "member" | "new"; info?: Info | null };
+type Info = { kind: "sessions"; today: number; left: number; total: number } | { kind: "wallet"; balance: string };
 
 const BKEY = "ongi-checkin-key"; // 값 = 지점id.서명 (처음 1번 직원 비밀번호로 받음)
 const PATHS = ["SNS", "블로그", "인터넷 검색", "전단지", "간판", "지인 소개", "기타"];
@@ -128,7 +129,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
                 if (it.agreed === false) { setSc({ s: "terms", item: it }); return; }
                 const j = await post({ action: "member", key, token: it.token });
                 if (j.needTerms) { setSc({ s: "terms", item: it }); return; }
-                setSc({ s: "done", name: j.name, kind: "member" });
+                setSc({ s: "done", name: j.name, kind: "member", info: j.info });
               })}>{it.label}</button>
             ))}
           </div>
@@ -138,7 +139,7 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
       )}
       {sc.s === "terms" && <MemberTerms busy={busy} err={err} onBack={home} onAgree={() => run(async () => {
         const j = await post({ action: "member", key, token: sc.item.token, agree: true });
-        setSc({ s: "done", name: j.name, kind: "member" });
+        setSc({ s: "done", name: j.name, kind: "member", info: j.info });
       })} />}
       {sc.s === "new" && <NewFlow busy={busy} err={err} onBack={home} onSubmit={(f) => run(async () => {
         const j = await post({ action: "new", key, ...f });
@@ -149,6 +150,14 @@ export default function CheckinKiosk({ branches }: { branches: B[] }) {
         <div className="ck-card ck-center ck-done" onClick={home}>
           <div className="ck-check">✓</div>
           <h1>{sc.name}님, 출석됐어요</h1>
+          {sc.info?.kind === "sessions" && (
+            <div className="ck-pass">
+              <div><small>오늘</small><b>{sc.info.today}회차</b></div>
+              <div><small>남은 횟수</small><b>{sc.info.left}회</b></div>
+            </div>
+          )}
+          {sc.info?.kind === "wallet" && <div className="ck-pass"><div><small>금액권 잔액</small><b>{sc.info.balance}</b></div></div>}
+          {sc.info?.kind === "sessions" && sc.info.left === 0 && <p className="ck-hint">이번이 마지막 회차예요. 재등록은 선생님께 문의해 주세요.</p>}
           <p className="ck-sub">{sc.kind === "new" ? <>작성해 주셔서 감사해요.<br />편하게 앉아 계시면 선생님이 안내해 드릴게요.</> : "오늘도 편안한 시간 되세요."}</p>
           <p className="ck-hint ck-tapback">다음 분은 화면을 눌러 주세요</p>
         </div>

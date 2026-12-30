@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { remainingOf, visits, walletOf } from "@/lib/sessions";
 import { BRANCHES } from "@/config/branches";
 import { memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
 import { kioskToken, readKioskToken, findAnyByLast4, belongsTo, recordAttendance, saveConsent, saveRegTerms } from "@/lib/checkin";
@@ -11,6 +12,25 @@ export const dynamic = "force-dynamic";
 const str = (v: unknown, n = 30) => (typeof v === "string" ? v.replace(/[\r\n\t]/g, " ").trim().slice(0, n) : "");
 
 /** 매장 태블릿 출석: action = find(뒷번호) | member(회원 출석) | new(신규 동의 + 출석) */
+type PassInfo = { kind: "sessions"; today: number; left: number; total: number; recorded: boolean } | { kind: "wallet"; balance: string };
+async function passInfo(m: { id: string; name: string; group: string }): Promise<PassInfo | null> {
+  if (m.group === "금액권") {
+    const w = (await walletOf(m.id))[0];
+    if (!w || w.balance == null) return null;
+    const b = typeof w.balance === "number" ? `${w.balance.toLocaleString("ko-KR")}원` : String(w.balance);
+    return { kind: "wallet", balance: b };
+  }
+  const left = await remainingOf(m.name, m.id);
+  if (!left) return null;
+  const today = todayKst();
+  const recorded = process.env.DEMO_MODE === "1" ? false : (await visits(m.id).catch(() => [])).some((v) => v.date === today);
+  // 선생님이 오늘 회차를 아직 안 적었으면 오늘 몫(1회)을 빼고 보여줌
+  const used = left.total - left.remaining;
+  return recorded
+    ? { kind: "sessions", today: used, left: left.remaining, total: left.total, recorded }
+    : { kind: "sessions", today: used + 1, left: Math.max(0, left.remaining - 1), total: left.total, recorded };
+}
+
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   // 태블릿 등록: 직원 비밀번호 1번 → 기기 열쇠
@@ -56,7 +76,9 @@ export async function POST(req: Request) {
         terms = "now";
       }
       await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: m?.trainer ?? m?.group, terms }, { id, sharer });
-      return NextResponse.json({ ok: true, name: sharer ?? name });
+      // 출석 완료 화면에 오늘 회차·남은 횟수 (금액권은 잔액) — 늦으면 생략 (2026-12-30 대표)
+      const info = m ? await Promise.race([passInfo(m), new Promise<null>((r) => setTimeout(() => r(null), 5000))]).catch(() => null) : null;
+      return NextResponse.json({ ok: true, name: sharer ?? name, info });
     }
     if (body.action === "terms") {
       const name = cleanName(body.name);
