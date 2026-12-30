@@ -597,6 +597,8 @@ type AttRow = { at: string; branch: string; name: string; kind: "member" | "new"
 function Attendance({ staffKey }: { staffKey: string }) {
   const [mode, setMode] = useState<"day" | "member" | "new" | "terms">("day");
   const [tm, setTm] = useState<TermItem[] | null>(null);
+  const [nq, setNq] = useState(""); // 신규 동의서·약관 동의(태블릿) 이름 검색 (2026-12-30 대표)
+  const hit = (x: { name: string; phone: string }) => { const k = nq.trim(); return !k || x.name.includes(k) || (/^\d+$/.test(k) && x.phone.includes(k)); };
   const [date, setDate] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
   const [rows, setRows] = useState<AttRow[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -632,7 +634,9 @@ function Attendance({ staffKey }: { staffKey: string }) {
   const memRows = (rows ?? []).filter((r) => r.kind === "member");
   const branches = [...new Set(memRows.map((r) => r.branch))];
   const fmtPhone = (p: string) => p.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3");
-  const csList = (cs ?? []).filter((c) => csShow === "all" || (csShow === "member" ? c.member : !c.member));
+  const csList = (cs ?? []).filter((c) => (csShow === "all" || (csShow === "member" ? c.member : !c.member)) && hit(c));
+  const tmList = (tm ?? []).filter(hit);
+  const nameSearch = <div className="toolbar att-tools"><input placeholder="이름 또는 번호 검색" value={nq} onChange={(e) => setNq(e.target.value)} /></div>;
   return (
     <>
       <p className="vnote">매장 태블릿(<b>www.온기.com/출석</b>)에서 찍은 출석이에요. 기록은 1년 보관돼요.</p>
@@ -704,6 +708,7 @@ function Attendance({ staffKey }: { staffKey: string }) {
       {mode === "new" && (
         <>
           <p className="vnote">태블릿 &ldquo;처음 왔어요&rdquo;로 동의서를 낸 분이에요. 노션 유효 회원 리스트에 같은 이름·번호가 있으면 <b>회원 등록</b>, 없으면 <b>첫 방문만</b>으로 보여요. 마지막 작성일로부터 1년 뒤 자동 삭제돼요.</p>
+          {cs && nameSearch}
           {cs && (
             <div className="toolbar att-tools">
               <button className="btn-ghost" aria-pressed={csShow === "all"} onClick={() => setCsShow("all")}>전체 {cs.length}</button>
@@ -729,10 +734,11 @@ function Attendance({ staffKey }: { staffKey: string }) {
         <>
           <p className="vnote">태블릿 첫 화면의 작은 <b>이용 약관</b>(직원용)에서 등록할 때 동의한 분이에요. 1년 보관돼요. 홈페이지 회원 페이지에서 동의한 기록은 위쪽 <b>약관 동의(홈페이지)</b> 탭에 있어요.</p>
           {tm && <div className="toolbar att-tools"><span className="vnote">총 {tm.length}명</span><button className="btn-ghost" onClick={() => setTm(null)}>새로고침</button></div>}
-          {tm && !tm.length && <p className="vnote">아직 기록이 없어요.</p>}
-          {!!tm?.length && (
+          {tm && nameSearch}
+          {tm && !tmList.length && <p className="vnote">{tm.length ? "해당하는 기록이 없어요." : "아직 기록이 없어요."}</p>}
+          {!!tmList.length && (
             <ul className="sc-list">
-              {tm.map((t) => (
+              {tmList.map((t) => (
                 <li key={t.phone + t.at}>
                   <b>{t.name} <small>{fmtPhone(t.phone)}</small></b>
                   <small>{md(t.at)} {hm(t.at)} · {names[t.branch] ?? t.branch} · {t.member ? "✅ 노션 회원 확인" : "노션 회원 리스트에 아직 없음"}</small>
