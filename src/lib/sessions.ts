@@ -259,7 +259,7 @@ export async function autoVisit(name: string, pageId: string, date: string): Pro
   const val = (type: string, s: string) =>
     type === "number" ? { number: Number(s) } : type === "select" ? { select: { name: s } } : type === "title" ? { title: text(s) } : { rich_text: text(s) };
   const props: Record<string, unknown> = { [numKey]: val(schema[numKey].type, String(n)), [dateKey]: { date: { start: date } } };
-  if (titleKey && titleKey !== numKey) props[titleKey] = { title: text("태블릿 출석") };
+  if (titleKey && titleKey !== numKey) props[titleKey] = { title: text("내용보기") }; // 선생님들이 쓰는 표기 그대로 (2026-12-30 대표 화면 확인)
   await notion(`/pages`, { method: "POST", body: JSON.stringify({ parent: { database_id: db }, properties: props }) });
   cache.clear();
   return { ok: true, n, reason: `${n}회차 입력` };
