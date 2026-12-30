@@ -28,8 +28,10 @@ async function slotsToday(names: string[], trainerName: string | undefined, now:
   const want = new Set(names.map((n) => normName(n)));
   const evs = await listEvents(cal, kstDate(date, 0), kstDate(addDays(date, 1), 0)).catch(() => []);
   const mine = evs.filter((e) => !e.allDay && e.blocks && namesInTitle(e.summary).some((x) => want.has(x)));
-  const review = Math.min(3, mine.filter((e) => /리뷰/.test(e.summary)).length);
-  const paid = Math.min(3, mine.length - review);
+  // 2시간짜리 일정 1개 = 2타임 (1시간 = 1타임, 반올림, 최소 1) — 2026-12-30 대표
+  const len = (e: { start: Date; end: Date }) => Math.max(1, Math.round((e.end.getTime() - e.start.getTime()) / 3_600_000));
+  const review = Math.min(3, mine.filter((e) => /리뷰/.test(e.summary)).reduce((s, e) => s + len(e), 0));
+  const paid = Math.min(3, mine.filter((e) => !/리뷰/.test(e.summary)).reduce((s, e) => s + len(e), 0));
   return paid + review ? { paid, review } : { paid: 1, review: 0 };
 }
 const WALLET_FASCIA = 88000;
