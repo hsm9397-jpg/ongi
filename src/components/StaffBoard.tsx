@@ -880,6 +880,9 @@ function NaverSync({ staffKey }: { staffKey: string }) {
             <div style={{ flexDirection: "column", gap: 4 }}>
               <small>주소: <b>{url}</b></small>
               <small>key: <b>{d.key || "STAFF_PASSWORD 없음"}</b></small>
+              {/* MacroDroid URL 칸에 그대로 붙여 넣는 완성 주소 (2026-12-30) */}
+              <small style={{ wordBreak: "break-all" }}>MacroDroid URL 칸에 넣을 주소: <b>{`${url}?key=${d.key}&title=[not_title]&text=[notification]`}</b></small>
+              <button className="att-btn" style={{ alignSelf: "flex-start", marginTop: 6 }} onClick={() => navigator.clipboard?.writeText(`${url}?key=${d.key}&title=[not_title]&text=[notification]`).then(() => alert("복사했어요. MacroDroid URL 칸에 붙여 넣으세요."), () => alert("복사가 안 돼요. 주소를 길게 눌러 복사해 주세요."))}>주소 복사</button>
               <small>연결된 업체명: {d.stores.length ? d.stores.map((s) => `${s.branch}=${s.stores.join("/")}`).join(" · ") : "아직 없음"}</small>
             </div>
           </div>
