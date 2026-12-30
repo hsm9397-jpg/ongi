@@ -21,8 +21,8 @@ export type Trainer = {
   /** PT 회원(매출 현황 최근 등록이 PT)일 때 제목 뒤 말·색. 없으면 memberSuffix/memberColor */
   ptSuffix?: string;
   ptColor?: string;
-  /** 남성 고객도 받는 선생님 (네이버 "남성" 첫 방문 자동 배정용, 2026-12-30) */
-  takesMale?: boolean;
+  /** 여성 고객만 받는 선생님 (2026-12-30 대표: 황사라·김나영·이정민). 네이버 "남성" 첫 방문은 이 선생님에게 배정 안 함 */
+  femaleOnly?: boolean;
 };
 
 export type Branch = {
@@ -108,6 +108,7 @@ export const hoursOf = (b: Branch): number[] =>
 
 export const BRANCHES: Branch[] = [
   {
+    naverStore: ["온기PT&근막이완", "온기 PT&근막이완"], // 스마트플레이스 업체명 (2026-12-30 대표)
     id: "main",
     waitlist: true,
     desc: "잠원동 1호점으로 PT 진행 및 1인용 근막이완 공간이 구비되어 있습니다.",
@@ -143,6 +144,7 @@ export const BRANCHES: Branch[] = [
     lastHour: 20,
   },
   {
+    naverStore: ["온기 근막이완"], // 스마트플레이스 업체명 (2026-12-30 대표)
     id: "priv",
     waitlist: true,
     desc: "오로지 1인을 위한 프라이빗룸으로 가장 아늑한 지점입니다.",
@@ -162,6 +164,7 @@ export const BRANCHES: Branch[] = [
     lastHour: 20,
   },
   {
+    naverStore: ["온기 근막이완 신반포스퀘어점", "신반포스퀘어"], // 스마트플레이스 업체명 (2026-12-30 대표)
     id: "sbp",
     // 2026-12-12 대표: 신반포스퀘어 대기 예약 해제
     desc: "여성 전용 지점으로 분리된 2룸으로 룸 간의 독립성을 유지하였습니다.",
@@ -177,9 +180,9 @@ export const BRANCHES: Branch[] = [
     open: true,
     trainers: [
       // 황사라 (2026-11-10 대표, 시작 기준): 평일 10~21시, 토 8~15시 타임, 일 휴무
-      { id: "hsr", name: "황사라", calendarEnv: "CAL_HWANGSARA", week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20], 6: [8, 15] } },
+      { femaleOnly: true, id: "hsr", name: "황사라", calendarEnv: "CAL_HWANGSARA", week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20], 6: [8, 15] } },
       {
-        id: "kny",
+        femaleOnly: true, id: "kny",
         name: "김나영",
         calendarEnv: "CAL_KIMNAYOUNG",
         // 월~금 10~21시(마지막 타임 20시), 토 9~15시(마지막 타임 14시), 일 휴무 (2026-11-09 대표)
@@ -191,6 +194,7 @@ export const BRANCHES: Branch[] = [
     lastHour: 20,
   },
   {
+    naverStore: ["온기 근막이완 선릉점", "선릉점"], // 스마트플레이스 업체명 (2026-12-30 대표)
     id: "sl",
     desc: "가장 큰 지점으로 독립적으로 분리된 3룸을 갖췄으며, 각 룸은 분리되어 독립성을 가집니다. 여러 명이 동시 진행 가능합니다.",
     address: "서울시 강남구 선릉로86길 31 롯데골드로즈2차 4층 403호",
@@ -205,7 +209,7 @@ export const BRANCHES: Branch[] = [
     trainers: [
       // 송효재 (2026-11-10 대표, 시작 기준): 월화수금 10~20시, 목 10~12시, 토 10~15시 타임, 일 휴무
       { id: "shj", name: "송효재", calendarEnv: "CAL_SONGHYOJAE", stepMinutes: 30, week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 12], 5: [10, 20], 6: [10, 15] } },
-      { id: "ljm", name: "이정민", calendarEnv: "CAL_LEEJUNGMIN", week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20], 6: [9, 15] } }, // 2026-12-19 대표: 직접 예약(selfBook) 해제, 평일 10~20시·토 9~15시 시작
+      { femaleOnly: true, id: "ljm", name: "이정민", calendarEnv: "CAL_LEEJUNGMIN", week: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20], 6: [9, 15] } }, // 2026-12-19 대표: 직접 예약(selfBook) 해제, 평일 10~20시·토 9~15시 시작
       { id: "hjs", name: "허재성", calendarEnv: "CAL_HEOJAESEONG", week: { 1: [10, 21], 2: [10, 21], 3: [10, 21], 4: [10, 21], 5: [10, 21], 6: [10, 20] } },
     ],
     memberDbEnv: "NOTION_MEMBER_DB_SL",

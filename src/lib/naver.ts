@@ -21,14 +21,19 @@ export function naverHookKey(): string {
   return pw ? crypto.createHmac("sha256", pw).update("naver-hook").digest("hex").slice(0, 24) : "";
 }
 
+/** 업체명이 가장 길게 맞는 지점 ("온기 근막이완 선릉점"이 "온기 근막이완"보다 우선) */
 export function findBranch(title: string, text: string): Branch | undefined {
-  const all = `${title}\n${text}`;
-  return BRANCHES.find((b) => (b.naverStore ?? []).some((s) => s && all.includes(s)));
+  const all = `${title}\n${text}`.replace(/\s+/g, " ");
+  let best: { b: Branch; n: number } | undefined;
+  for (const b of BRANCHES) for (const s of b.naverStore ?? []) if (s && all.includes(s) && s.length > (best?.n ?? 0)) best = { b, n: s.length };
+  return best?.b;
 }
 
 export function parseNaver(title: string, text: string): NaverParsed | { error: string } {
-  const branch = findBranch(title, text);
+  let branch = findBranch(title, text);
   if (!branch) return { error: "지점을 모르는 업체명" };
+  // 1호점 업체의 PT 상담 상품은 PT 상담 일정(김정화)으로
+  if (branch.id === "main" && /PT\s*상담|상담·평가|상담\/평가/.test(text)) branch = BRANCHES.find((b) => b.id === "pt") ?? branch;
   const t = text.replace(/\s+/g, " ").trim();
   const m = t.match(/^(.+?)님,\s*(.+?),\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*\([^)]*\)\s*(오전|오후)\s*(\d{1,2}):(\d{2})\s*,?\s*(.*)$/);
   if (!m) return { error: "알림 형식을 못 읽음" };
@@ -81,7 +86,7 @@ export async function handleNaver(title: string, text: string, now = new Date())
   const base = { at, branch: p.branch.id, name: p.name, product: p.product, when, action: p.action, raw };
 
   if (p.action === "new") {
-    const pool = p.male ? p.branch.trainers.filter((t) => t.takesMale) : p.branch.trainers;
+    const pool = p.male ? p.branch.trainers.filter((t) => !t.femaleOnly) : p.branch.trainers;
     if (!pool.length) {
       await adminSms(`[온기 네이버] ${p.branch.short} ${when} ${p.name}님 (남성) — 남성 고객 받는 선생님이 설정돼 있지 않아 캘린더에 넣지 못했어요.`);
       await log({ ...base, result: "남성 담당 선생님 없음" });
