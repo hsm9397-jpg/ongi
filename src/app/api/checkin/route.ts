@@ -1,11 +1,14 @@
 import { NextResponse, after } from "next/server";
 import { autoVisit, remainingOf, visits, walletOf } from "@/lib/sessions";
-import { BRANCHES, phoneOf } from "@/config/branches";
+import { BRANCHES, calendarIdOf, phoneOf } from "@/config/branches";
+import { listEvents } from "@/lib/google";
+import { namesInTitle } from "@/lib/noshow";
+import { normName } from "@/lib/notion";
 import { LAST_SESSION_TEMPLATE, sendAlim } from "@/lib/alimtalk";
 import { memberToken, readMemberSharer, readMemberToken, validMembers } from "@/lib/members";
 import { kioskToken, readKioskToken, findAnyByLast4, belongsTo, recordAttendance, saveConsent, saveRegTerms } from "@/lib/checkin";
 import { hasAgreed, recordAgree } from "@/lib/termsLog";
-import { todayKst, toKstIso } from "@/lib/time";
+import { addDays, kstDate, todayKst, toKstIso } from "@/lib/time";
 import { cleanName, clientIp, digitsOnly, tooMany } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +16,18 @@ export const dynamic = "force-dynamic";
 const str = (v: unknown, n = 30) => (typeof v === "string" ? v.replace(/[\r\n\t]/g, " ").trim().slice(0, n) : "");
 
 /** 매장 태블릿 출석: action = find(뒷번호) | member(회원 출석) | new(신규 동의 + 출석) */
-type PassInfo = { kind: "sessions"; today: number; left: number; total: number; recorded: boolean } | { kind: "wallet"; balance: string };
+type PassInfo = { kind: "sessions"; today: string; left: number; total: number; recorded: boolean; slots: number } | { kind: "wallet"; balance: string; slots: number };
+/** 오늘 담당 선생님 캘린더에 이 회원 일정이 몇 타임인지 (최소 1, 최대 3) — 2타임 회원 (2026-12-30 대표) */
+async function slotsToday(names: string[], trainerName: string | undefined, now: Date): Promise<number> {
+  const t = BRANCHES.flatMap((b) => b.trainers).find((x) => x.name === trainerName);
+  const cal = t ? calendarIdOf(t) : undefined;
+  if (!cal) return 1;
+  const date = todayKst(now);
+  const want = new Set(names.map((n) => normName(n)));
+  const evs = await listEvents(cal, kstDate(date, 0), kstDate(addDays(date, 1), 0)).catch(() => []);
+  const n = evs.filter((e) => !e.allDay && e.blocks && namesInTitle(e.summary).some((x) => want.has(x))).length;
+  return Math.min(3, Math.max(1, n));
+}
 const WALLET_FASCIA = 88000;
 async function lastSessionAlert(name: string, trainerName: string, branchName: string, left: number) {
   if (!LAST_SESSION_TEMPLATE) return;
@@ -22,27 +36,27 @@ async function lastSessionAlert(name: string, trainerName: string, branchName: s
   if (!ph || ph.replace(/\D/g, "").length < 10) return;
   await sendAlim(ph, LAST_SESSION_TEMPLATE, { "#{회원명}": name, "#{지점}": branchName, "#{잔여}": String(left), "#{담당자}": trainerName });
 }
-async function passInfo(m: { id: string; name: string; group: string }): Promise<PassInfo | null> {
+async function passInfo(m: { id: string; name: string; group: string }, slots = 1): Promise<PassInfo | null> {
   if (m.group === "금액권") {
     const w = (await walletOf(m.id))[0];
     if (!w || w.balance == null) return null;
     const num = typeof w.balance === "number" ? w.balance : Number(String(w.balance).replace(/[^\d.-]/g, ""));
-    if (!Number.isFinite(num)) return { kind: "wallet", balance: String(w.balance) };
+    if (!Number.isFinite(num)) return { kind: "wallet", balance: String(w.balance), slots };
     // 2026-12-30 대표: 오늘 1회(근막이완 8.8만원)를 미리 뺀 금액. 노션 방문 기록에 오늘 회차가 이미 있으면 빼지 않음
     const today = todayKst();
-    const recorded = process.env.DEMO_MODE === "1" ? false : (await visits(m.id).catch(() => [])).some((v) => v.date === today);
-    const after = recorded ? num : Math.max(0, num - WALLET_FASCIA);
-    return { kind: "wallet", balance: `${after.toLocaleString("ko-KR")}원` };
+    const done = process.env.DEMO_MODE === "1" ? 0 : (await visits(m.id).catch(() => [])).filter((v) => v.date === today).length;
+    const after = Math.max(0, num - WALLET_FASCIA * Math.max(0, slots - done));
+    return { kind: "wallet", balance: `${after.toLocaleString("ko-KR")}원`, slots };
   }
   const left = await remainingOf(m.name, m.id);
   if (!left) return null;
   const today = todayKst();
-  const recorded = process.env.DEMO_MODE === "1" ? false : (await visits(m.id).catch(() => [])).some((v) => v.date === today);
-  // 선생님이 오늘 회차를 아직 안 적었으면 오늘 몫(1회)을 빼고 보여줌
+  const done = process.env.DEMO_MODE === "1" ? 0 : (await visits(m.id).catch(() => [])).filter((v) => v.date === today).length;
+  // 선생님이 아직 안 적은 오늘 타임만큼 빼고 보여줌 (2타임이면 "3·4회차")
+  const add = Math.max(0, slots - done);
   const used = left.total - left.remaining;
-  return recorded
-    ? { kind: "sessions", today: used, left: left.remaining, total: left.total, recorded }
-    : { kind: "sessions", today: used + 1, left: Math.max(0, left.remaining - 1), total: left.total, recorded };
+  const nums = Array.from({ length: Math.max(1, slots) }, (_, i) => used + add - slots + 1 + i).filter((x) => x > 0);
+  return { kind: "sessions", today: nums.join("·") || String(used), left: Math.max(0, left.remaining - add), total: left.total, recorded: add === 0, slots };
 }
 
 export async function POST(req: Request) {
@@ -90,14 +104,15 @@ export async function POST(req: Request) {
         terms = "now";
       }
       // 출석 완료 화면에 오늘 회차·남은 횟수 (금액권은 잔액) — 늦으면 생략 (2026-12-30 대표)
-      const info = m ? await Promise.race([passInfo(m), new Promise<null>((r) => setTimeout(() => r(null), 5000))]).catch(() => null) : null;
-      const left = info?.kind === "sessions" ? info.left : undefined;
       const trainerName = m?.trainer ?? m?.group;
+      const slots = m ? await slotsToday([name, ...(sharer ? [sharer] : [])], trainerName, now).catch(() => 1) : 1;
+      const info = m ? await Promise.race([passInfo(m, slots), new Promise<null>((r) => setTimeout(() => r(null), 5000))]).catch(() => null) : null;
+      const left = info?.kind === "sessions" ? info.left : undefined;
       await recordAttendance(todayKst(now), { at, branch: branch.id, name: sharer ?? name, kind: "member", ...(sharer ? { sharer: name } : {}), trainer: trainerName, terms, ...(left != null ? { left } : {}) }, { id, sharer });
       // 남은 횟수 1회 이하 → 담당 선생님께 재등록 상담 알림톡 (템플릿 검수 후 LAST_SESSION_TEMPLATE에 ID 넣으면 발송)
       if (left != null && left <= 1 && trainerName) await lastSessionAlert(sharer ?? name, trainerName, branch.name, left).catch(() => null);
       // 노션 방문 기록 자동 입력 (횟수권만, 응답 뒤에 처리)
-      if (m && m.group !== "금액권") after(async () => { const r = await autoVisit(m.name, m.id, todayKst(now)).catch((e) => ({ ok: false, reason: String(e).slice(0, 120) })); console.log("autoVisit", m.name, r.reason); });
+      if (m && m.group !== "금액권") after(async () => { const r = await autoVisit(m.name, m.id, todayKst(now), slots).catch((e) => ({ ok: false, reason: String(e).slice(0, 120) })); console.log("autoVisit", m.name, r.reason); });
       return NextResponse.json({ ok: true, name: sharer ?? name, info });
     }
     if (body.action === "terms") {

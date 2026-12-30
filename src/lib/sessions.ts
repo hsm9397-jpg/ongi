@@ -225,7 +225,7 @@ export function numberingIssues(vs: Visit[]): { nums: number[]; missing: number[
 // ---- 출석 → 노션 방문 기록 자동 입력 (2026-12-30 대표) ----
 // Vercel env NOTION_AUTO_VISIT=1 일 때만 작동 (노션 연결에 "콘텐츠 삽입" 권한만 필요, 업데이트 권한은 불필요). 2026-12-30 켬.
 // 오늘 날짜 회차가 이미 있으면(선생님이 적음) 쓰지 않는다. 회원권을 다 썼으면 새 회원권이 있을 때만 1부터.
-export async function autoVisit(name: string, pageId: string, date: string): Promise<{ ok: boolean; n?: number; reason: string }> {
+export async function autoVisit(name: string, pageId: string, date: string, slots = 1): Promise<{ ok: boolean; n?: number; reason: string }> {
   if (process.env.NOTION_AUTO_VISIT !== "1" || process.env.DEMO_MODE === "1") return { ok: false, reason: "꺼져 있음" };
   const db = await visitDb(pageId);
   if (!db) return { ok: false, reason: "방문 기록 DB 없음" };
@@ -235,20 +235,30 @@ export async function autoVisit(name: string, pageId: string, date: string): Pro
     Promise.all([...new Set(group.map((g) => g.id))].map(visits)),
   ]);
   const vs = visitLists.flat().sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
-  if (vs.some((v) => v.date === date)) return { ok: false, reason: "오늘 회차 이미 있음" };
+  // 2타임 회원은 같은 날짜 2줄 (2026-12-30 대표). 선생님이 이미 적은 줄 수만큼은 빼고 채움
+  const toAdd = slots - vs.filter((v) => v.date === date).length;
+  if (toAdd <= 0) return { ok: false, reason: "오늘 회차 이미 있음" };
   const regs = regLists.flat().sort((a, b) => a.date.localeCompare(b.date));
   if (!regs.length) return { ok: false, reason: "등록 이력 없음" };
-  let one = -1;
-  vs.forEach((v, i) => v.n === 1 && (one = i));
-  let n = 1;
-  if (one >= 0) {
+  const nextN = (): number | null => {
+    let one = -1;
+    vs.forEach((v, i) => v.n === 1 && (one = i));
+    if (one < 0) return 1;
     const oneDate = vs[one].date;
     const used = Math.max(...vs.slice(one).map((v) => v.n));
     const cur = [...regs].reverse().find((r) => r.date <= oneDate);
     const later = regs.filter((r) => r.date > oneDate);
-    if (cur && used < cur.total) n = used + 1;
-    else if (!later.length) return { ok: false, reason: "남은 회차 없음 (재등록 필요)" };
+    if (cur && used < cur.total) return used + 1;
+    return later.length ? 1 : null;
+  };
+  const ns: number[] = [];
+  for (let i = 0; i < toAdd; i++) {
+    const n = nextN();
+    if (n == null) break;
+    ns.push(n);
+    vs.push({ date: n === 1 ? "9999-12-31" : date, n }); // 새 회원권 시작이면 이후 계산에서 마지막 '1'로 보이게
   }
+  if (!ns.length) return { ok: false, reason: "남은 회차 없음 (재등록 필요)" };
   const schema = (await notion<{ properties: Record<string, { type: string }> }>(`/databases/${db}`)).properties;
   const entries = Object.entries(schema);
   const numKey = entries.find(([k]) => k.includes("회차"))?.[0];
@@ -258,11 +268,13 @@ export async function autoVisit(name: string, pageId: string, date: string): Pro
   const text = (s: string) => [{ type: "text", text: { content: s } }];
   const val = (type: string, s: string) =>
     type === "number" ? { number: Number(s) } : type === "select" ? { select: { name: s } } : type === "title" ? { title: text(s) } : { rich_text: text(s) };
-  const props: Record<string, unknown> = { [numKey]: val(schema[numKey].type, String(n)), [dateKey]: { date: { start: date } } };
-  if (titleKey && titleKey !== numKey) props[titleKey] = { title: text("내용보기") }; // 선생님들이 쓰는 표기 그대로 (2026-12-30 대표 화면 확인)
-  await notion(`/pages`, { method: "POST", body: JSON.stringify({ parent: { database_id: db }, properties: props }) });
+  for (const n of ns) {
+    const props: Record<string, unknown> = { [numKey]: val(schema[numKey].type, String(n)), [dateKey]: { date: { start: date } } };
+    if (titleKey && titleKey !== numKey) props[titleKey] = { title: text("내용보기") }; // 선생님들이 쓰는 표기 그대로 (2026-12-30 대표 화면 확인)
+    await notion(`/pages`, { method: "POST", body: JSON.stringify({ parent: { database_id: db }, properties: props }) });
+  }
   cache.clear();
-  return { ok: true, n, reason: `${n}회차 입력` };
+  return { ok: true, n: ns[ns.length - 1], reason: `${ns.join("·")}회차 입력` };
 }
 
 // ---- 회차 규칙 비교 (2026-12-30 대표 점검용) ----
