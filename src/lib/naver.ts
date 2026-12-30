@@ -44,8 +44,8 @@ export function parseNaver(title: string, text: string): NaverParsed | { error: 
   const [, rawName, product, y, mo, d, ampm, hh, mm, rest] = m;
   let hour = Number(hh) % 12 + (ampm === "오후" ? 12 : 0);
   if (Number(mm) >= 30) hour += 0.5;
-  // "새로운 예약"·"예약 확정" 둘 다 등록으로 (이미 있으면 건너뜀)
-  const action = /취소/.test(rest) ? "cancel" : /변경/.test(rest) ? "change" : /새로운 예약|확정|접수|신규/.test(rest) ? "new" : "other";
+  // "새로운 예약"·"예약 확정" 둘 다 등록으로 (이미 있으면 건너뜀). 업체 취소·고객 취소·거절·반려 모두 캘린더에서 지움 (2026-12-30 대표)
+  const action = /취소|거절|반려|예약 ?불가/.test(rest) ? "cancel" : /변경/.test(rest) ? "change" : /새로운 예약|확정|접수|신규/.test(rest) ? "new" : "other";
   return {
     branch,
     name: rawName.trim(),
