@@ -1022,3 +1022,14 @@ details.contra-first[open] .contra-more{display:none}
 .rf-trial .att-btn { min-width: 110px; }
 .rf-warns { margin: 12px 0 4px; display: flex; flex-direction: column; gap: 4px; }
 .rf-warns p { margin: 0; }
+.rf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
+.rf-stat-col h4 { margin: 0 0 6px; font-size: 14px; }
+.rf-stat-col ul { list-style: none; margin: 0; padding: 0; }
+.rf-stat-col li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.06); font-size: 14px; }
+.rf-protocol { background: rgba(0,0,0,.03); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
+.rf-protocol ol { margin: 6px 0 0; padding-left: 20px; }
+.rf-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.rf-checks span { font-size: 12.5px; padding: 3px 8px; border-radius: 999px; background: #fbeae2; color: #9a3c18; }
+.rf-checks.ok span { background: #e8f3e6; color: #2f6b2a; }
+.rf-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rf-act input { flex: 1 1 280px; min-height: 38px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.15); border-radius: 8px; }

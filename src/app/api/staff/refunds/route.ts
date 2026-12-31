@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { staffAuthorized } from "@/lib/staffAuth";
-import { calcRefund, markRefund, readRefunds, saveRefund, type PayMethod } from "@/lib/refund";
+import { calcRefund, readRefunds, saveRefund, setRefundStatus, REFUND_PROGRAMS, type PayMethod, type RefundRecord, type RefundStatus } from "@/lib/refund";
+import { adminSms } from "@/lib/notify";
+import { after } from "next/server";
 import { BRANCHES } from "@/config/branches";
 import { validMembers } from "@/lib/members";
 import { historyOf, remainingOf } from "@/lib/sessions";
@@ -41,18 +43,75 @@ export async function POST(req: Request) {
   if (!c || !name || !trainer) return NextResponse.json({ error: "회원명·담당자·프로그램을 확인해 주세요." }, { status: 400 });
   if (method !== "card" && !s(b.account)) return NextResponse.json({ error: "계좌번호를 적어 주세요." }, { status: 400 });
   if (method === "card" && (!s(b.cardType) || !s(b.approval) || !s(b.approvalDate, 10))) return NextResponse.json({ error: "카드 종류·승인번호·승인날짜를 적어 주세요." }, { status: 400 });
-  const ok = await saveRefund({
-    id: crypto.randomUUID(), at: new Date().toISOString(), method, name, trainer, program: c.program, used,
+  const all = await readRefunds();
+  const checks = await autoChecks({ name, method, used, program: String(b.program), regDate: s(b.regDate, 10), account: s(b.account, 60), approvalDate: s(b.approvalDate, 10), all });
+  const rec: RefundRecord = {
+    id: crypto.randomUUID(), status: "requested", checks, at: new Date().toISOString(), method, name, trainer, program: c.program, used,
     ...(method !== "card" ? { account: s(b.account, 60) } : {}),
     ...(method === "card" ? { cardType: s(b.cardType, 20), trialWith: c.trialWith, diff: c.diff, approval: s(b.approval, 30), approvalDate: s(b.approvalDate, 10) } : {}),
     total: c.total, base: c.base, vat: c.vat, penalty: c.penalty, deduct: c.deduct,
     branch: s(b.branch, 40) || undefined, regDate: s(b.regDate, 10) || undefined, reason: s(b.reason, 300) || undefined,
-  });
+  };
+  const ok = await saveRefund(rec);
+  if (ok) after(() => adminSms(smsText(rec, c.paid)).catch(() => null));
   return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요." }, { status: 502 });
 }
 
 export async function PATCH(req: Request) {
   if (!staffAuthorized(req)) return NextResponse.json({ error: "비밀번호가 맞지 않아요." }, { status: 401 });
   const b = await req.json().catch(() => ({}));
-  return NextResponse.json({ ok: await markRefund(s(b.id, 60), !!b.done) });
+  const to = (["requested", "approved", "rejected", "done"] as RefundStatus[]).find((x) => x === b.status) ?? (b.done === true ? "done" : null);
+  if (!to) return NextResponse.json({ error: "상태를 확인해 주세요." }, { status: 400 });
+  // 승인·반려는 대표 비밀번호(REFUND_ADMIN_PIN)가 설정돼 있으면 그 번호가 있어야 함
+  const pin = process.env.REFUND_ADMIN_PIN ?? "";
+  if ((to === "approved" || to === "rejected" || to === "requested") && pin && s(b.pin, 40) !== pin) return NextResponse.json({ error: "대표 승인 비밀번호가 맞지 않아요." }, { status: 403 });
+  const by = s(b.by, 10);
+  if (!by) return NextResponse.json({ error: "처리한 사람 이름을 적어 주세요." }, { status: 400 });
+  if (to === "rejected" && !s(b.note, 200)) return NextResponse.json({ error: "반려 사유를 적어 주세요." }, { status: 400 });
+  if (to === "done" && !s(b.note, 200)) return NextResponse.json({ error: "처리 내용을 적어 주세요. 예: 이체 완료, 차액 입금 확인 후 카드 취소" }, { status: 400 });
+  const err = await setRefundStatus(s(b.id, 60), to, by, s(b.note, 200));
+  return err ? NextResponse.json({ error: err }, { status: 400 }) : NextResponse.json({ ok: true });
+}
+
+const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+const kstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+
+/** 자동 검증: 저장 시 서버가 노션 기록과 약관 기준으로 다시 확인 (2026-12-31 대표 검증 프로토콜) */
+async function autoChecks(a: { name: string; method: PayMethod; used: number; program: string; regDate: string; account: string; approvalDate: string; all: RefundRecord[] }): Promise<string[]> {
+  const out: string[] = [];
+  const p = REFUND_PROGRAMS.find((x) => x.id === a.program);
+  if (p && /^\d{4}-\d{2}-\d{2}$/.test(a.regDate)) {
+    const until = new Date(`${a.regDate}T00:00:00+09:00`).getTime() + p.sessions * 7 * 86_400_000;
+    if (new Date(`${kstToday()}T00:00:00+09:00`).getTime() > until) out.push("환불 가능 기간 지남");
+  }
+  if (p && a.used * 2 >= p.sessions && a.used > 0) out.push("50% 이상 이용");
+  if (!a.regDate) out.push("등록일 없음");
+  if (a.all.some((r) => r.name === a.name && r.status !== "rejected")) out.push("같은 회원 이전 환불 기록 있음");
+  if (a.method !== "card" && a.account && !a.account.includes(a.name)) out.push("예금주가 회원명과 다름(확인 필요)");
+  if (a.method === "card" && a.regDate && a.approvalDate && a.regDate !== a.approvalDate) out.push("승인날짜와 등록일 다름");
+  try {
+    const m = ((await validMembers()) ?? []).find((x) => x.name === a.name && x.group !== "금액권");
+    if (!m) out.push("노션 유효 회원에서 못 찾음");
+    else {
+      const [hist, left] = await Promise.all([historyOf(m.name).catch(() => []), remainingOf(m.name, m.id).catch(() => null)]);
+      const regs = hist.filter((h) => h.total);
+      const last = regs[regs.length - 1];
+      if (last && a.regDate && last.date !== a.regDate) out.push(`노션 최근 등록일(${last.date})과 다름`);
+      if (last && p && last.total !== p.sessions) out.push(`노션 최근 등록(${last.total}회)과 프로그램 다름`);
+      if (left) { const u = Math.max(0, left.total - left.remaining); if (u !== a.used) out.push(`노션 사용 횟수(${u}회)와 다름`); }
+    }
+  } catch { out.push("노션 확인 실패"); }
+  return out;
+}
+
+function smsText(r: RefundRecord, paid: number) {
+  return [
+    "[온기 환불 접수]",
+    `${r.branch ?? ""} · ${r.name} (담당 ${r.trainer})`,
+    `${r.program} · 사용 ${r.used}회 · ${r.method === "card" ? "카드" : r.method === "cash" ? "현금" : "계좌이체"}`,
+    r.method === "card" ? `환불 ${won(r.total)} / 차액 입금 ${won(r.diff ?? 0)} (카드 ${won(paid)} 전액 취소)` : `환불 ${won(r.total)}`,
+    r.reason ? `사유: ${r.reason}` : "",
+    r.checks?.length ? `확인 필요: ${r.checks.join(", ")}` : "자동 검증 이상 없음",
+    "직원 화면 > 환불 처리에서 승인해 주세요.",
+  ].filter(Boolean).join("\n");
 }

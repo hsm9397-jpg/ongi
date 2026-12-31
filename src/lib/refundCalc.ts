@@ -35,5 +35,12 @@ export type RefundRecord = {
   id: string; at: string; method: PayMethod; name: string; trainer: string; program: string; used: number;
   branch?: string; regDate?: string; reason?: string; cardType?: string; trialWith?: boolean; diff?: number;
   account?: string; approval?: string; approvalDate?: string; total: number; base: number; vat: number; penalty: number; deduct: number; done?: string;
+  // 검증 단계 (2026-12-31 대표): 접수 → 대표 승인/반려 → 처리 완료
+  status?: RefundStatus; checks?: string[]; approvedBy?: string; approvedAt?: string; rejectNote?: string; doneBy?: string; doneNote?: string;
 };
+export type RefundStatus = "requested" | "approved" | "rejected" | "done";
+export const STATUS_LABEL: Record<RefundStatus, string> = { requested: "⏳ 승인 대기", approved: "🟢 승인됨 · 처리 대기", rejected: "⛔ 반려", done: "✅ 처리 완료" };
+export const statusOf = (r: RefundRecord): RefundStatus => r.status ?? (r.done ? "done" : "requested");
+/** 실제로 나가는 금액 기준 (카드는 차액 입금 후 전액 취소라 실질 환불 = total) */
+export const refundAmount = (r: RefundRecord) => r.total;
 
