@@ -7,9 +7,9 @@ import { post, useReadEnd, CheckItem } from "./CheckinKiosk";
 // 직원용 등록 안내 (2026-12-29 대표): 첫 화면 오른쪽 아래 작은 "이용 약관" → 금액 → 이용 약관 동의 → 계좌 안내
 // 처음 온 고객에게는 약관을 보여주지 않고, 등록(결제)할 때만 직원이 이 화면을 띄운다.
 const STEPS = ["서비스 금액", "이용 약관", "결제 방식"];
-// 본점(1호점) 근막이완은 2027-01-01부터 신규 회원 금액 (MainPriceNote와 같음)
+// 본점(1호점) 근막이완은 2027-01-01부터 본점 금액 (부가세 포함, 2026-12-31 대표)
 const MAIN_FROM = Date.parse("2027-01-01T00:00:00+09:00");
-const MAIN_2027 = [{ name: "1회", price: "13.2만원" }, { name: "5회", price: "60.5만원" }, { name: "10회", price: "110만원" }];
+const MAIN_2027 = [{ name: "1회", price: "16.5만원" }, { name: "5회", price: "77만원" }, { name: "10회", price: "143만원" }];
 
 export default function KioskRegister({ ckey, branch, onHome, onStay }: { ckey: string | null; branch: string; onHome: () => void; onStay: (v: boolean) => void }) {
   const [step, setStep] = useState(0);
