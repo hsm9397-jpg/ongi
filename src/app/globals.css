@@ -1011,3 +1011,8 @@ details.contra-first[open] .contra-more{display:none}
 .rf-calc li.rf-total b{color:#b4673f;font-size:22px}
 .rf-found{margin-top:12px;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:rgba(140,104,73,.06)}
 .refund textarea{padding:10px 12px;border:1px solid rgba(140,104,73,.3);border-radius:10px;font-size:15px;font-family:inherit;background:#fff}
+.rf-auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.rf-auto>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border-radius:10px;border:1px solid rgba(140,104,73,.2)}
+.rf-auto small{font-size:12px;color:#8c6849}
+.rf-auto b{font-size:17px}
+.rf-ok{font-size:14px;color:#3f6b3a;margin:0 0 8px}

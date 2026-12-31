@@ -22,6 +22,8 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   const [reason, setReason] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [picked, setPicked] = useState<Found | null>(null);
+  const [edit, setEdit] = useState(false);
   const br = branches.find((b) => b.id === branch);
   const trainers = br?.trainers ?? [];
   const [msg, setMsg] = useState("");
@@ -34,11 +36,19 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   const p = REFUND_PROGRAMS.find((x) => x.id === program)!;
   useEffect(() => { if (used >= p.sessions) setUsed(Math.max(0, p.sessions - 1)); }, [p.sessions, used]);
   const c = calcRefund(program, used, method);
+  // 약관: 회원권 1회당 1주의 환불 가능 기한 (예: 10회 → 10주), 등록일 기준 (2026-12-31 대표)
+  const period = (() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(regDate)) return null;
+    const until = new Date(`${regDate}T00:00:00+09:00`).getTime() + p.sessions * 7 * 86_400_000;
+    const today = new Date(new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10) + "T00:00:00+09:00").getTime();
+    const d = (t: number) => new Date(t + 9 * 3600_000).toISOString().slice(2, 10).replace(/-/g, ".");
+    return { ok: today <= until, until: d(until), reg: d(new Date(`${regDate}T00:00:00+09:00`).getTime()), days: Math.round((until - today) / 86_400_000) };
+  })();
   const search = () => {
     if (!name.trim()) return;
     setSearching(true); setFound(null);
     fetch(`/api/staff/refunds?branch=${branch}&q=${encodeURIComponent(name.trim())}`, { headers: { "x-staff-key": staffKey } })
-      .then((r) => r.json()).then((j) => setFound(j.people ?? [])).catch(() => setFound([])).finally(() => setSearching(false));
+      .then((r) => r.json()).then((j) => { const ps: Found[] = j.people ?? []; setFound(ps); setPicked(null); if (ps.length === 1 && ps[0].regs.length) choose(ps[0]); }).catch(() => setFound([])).finally(() => setSearching(false));
   };
   const pickReg = (f: Found, g: Found["regs"][number]) => {
     setName(f.name); setTrainer(trainers.includes(f.trainer) ? f.trainer : ""); setRegDate(g.date);
@@ -46,15 +56,17 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
     if (prog) setProgram(prog.id);
     const isLatest = f.regs[f.regs.length - 1] === g;
     if (isLatest && f.used != null) setUsed(Math.min(f.used, (prog?.sessions ?? 10) - 1));
-    setFound(null);
+    setPicked(f);
   };
-  const ready = !!branch && !!name.trim() && !!trainer && (method === "transfer" ? !!account.trim() : method === "card" ? !!approval.trim() && !!approvalDate : true);
+  // 회원을 고르면 가장 최근 등록으로 자동 입력 (2026-12-31 대표: 계좌·사유만 적으면 되게)
+  const choose = (f: Found) => pickReg(f, f.regs[f.regs.length - 1]);
+  const ready = !!branch && !!picked && !!name.trim() && !!trainer && (method === "transfer" ? !!account.trim() : method === "card" ? !!approval.trim() && !!approvalDate : true);
   const save = async () => {
     setBusy(true); setMsg("");
     const r = await fetch("/api/staff/refunds", { method: "POST", headers: h, body: JSON.stringify({ method, name, account, approval, approvalDate, trainer, program, used, branch: br?.name, regDate, reason }) }).then((x) => x.json()).catch(() => ({ error: "저장하지 못했어요." }));
     setBusy(false);
     if (r.error) return setMsg(r.error);
-    setMsg("저장했어요."); setName(""); setRegDate(""); setReason(""); setAccount(""); setApproval(""); setApprovalDate(""); setUsed(0); load();
+    setMsg("저장했어요."); setName(""); setRegDate(""); setReason(""); setPicked(null); setFound(null); setEdit(false); setAccount(""); setApproval(""); setApprovalDate(""); setUsed(0); load();
   };
   const toggle = async (id: string, done: boolean) => {
     await fetch("/api/staff/refunds", { method: "PATCH", headers: h, body: JSON.stringify({ id, done }) }).catch(() => null);
@@ -76,45 +88,63 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
           {(Object.keys(PAY_LABEL) as PayMethod[]).map((m) => <button key={m} className="att-btn" aria-pressed={method === m} onClick={() => setMethod(m)}>{PAY_LABEL[m]}</button>)}
         </div>
         <div className="rf-grid">
-          <label className="field"><span>회원명 (검색하면 등록일 자동 입력)</span>
+          <label className="field"><span>회원명 검색</span>
             <span style={{ display: "flex", gap: 6 }}>
-              <input style={{ flex: 1 }} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} />
+              <input style={{ flex: 1 }} value={name} onChange={(e) => { setName(e.target.value); setPicked(null); }} onKeyDown={(e) => e.key === "Enter" && search()} placeholder="이름 입력 후 검색" />
               <button type="button" className="btn-ghost" style={{ minHeight: 40, padding: "4px 14px" }} onClick={search}>{searching ? "…" : "검색"}</button>
             </span>
           </label>
-          <label className="field"><span>등록일</span><input type="date" value={regDate} onChange={(e) => setRegDate(e.target.value)} /></label>
           {method === "transfer" && <label className="field"><span>계좌번호 (은행·예금주 포함)</span><input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="예: 우리 1002-000-000000 홍길동" /></label>}
           {method === "card" && <label className="field"><span>승인번호</span><input value={approval} onChange={(e) => setApproval(e.target.value)} /></label>}
           {method === "card" && <label className="field"><span>승인날짜</span><input type="date" value={approvalDate} onChange={(e) => setApprovalDate(e.target.value)} /></label>}
-          <label className="field"><span>담당자</span>
-            <select value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">선택</option>{trainers.map((t) => <option key={t}>{t}</option>)}</select>
-          </label>
-          <label className="field"><span>등록 프로그램</span>
-            <select value={program} onChange={(e) => setProgram(e.target.value)}>{REFUND_PROGRAMS.map((x) => <option key={x.id} value={x.id}>{x.label} ({won(x.price)})</option>)}</select>
-          </label>
-          <label className="field"><span>사용 횟수</span>
-            <select value={used} onChange={(e) => setUsed(Number(e.target.value))}>
-              {Array.from({ length: 10 }, (_, i) => i).filter((i) => i < p.sessions).map((i) => <option key={i} value={i}>{i === 0 ? "없음" : `${i}회`}</option>)}
-            </select>
-          </label>
         </div>
-        {found && (
+        {found && !picked && (
           <div className="rf-found">
-            {!found.length && <p className="vnote">이 지점 담당 회원 중에 그 이름이 없어요. 직접 입력해도 돼요.</p>}
+            {!found.length && <p className="vnote">이 지점 담당 회원 중에 그 이름이 없어요.</p>}
+            {found.length > 1 && <p className="vnote">여러 명이 찾아졌어요. 회원을 골라 주세요.</p>}
             {found.map((f) => (
-              <div key={f.name + f.trainer}>
-                <b>{f.name}</b> <small>{f.trainer}{f.used != null ? ` · 지금 회원권 ${f.used}회 사용` : ""}</small>
-                <div className="toolbar att-tools">
-                  {f.regs.length ? f.regs.map((g, i) => <button key={i} className="btn-ghost" style={{ minHeight: 34, padding: "4px 12px" }} onClick={() => pickReg(f, g)}>{g.date.slice(2).replace(/-/g, ".")} · {g.program}</button>)
-                    : <span className="vnote">매출 현황에 등록 기록이 없어요.</span>}
-                </div>
-              </div>
+              <button key={f.name + f.trainer} className="btn-ghost" style={{ minHeight: 36, padding: "4px 14px", alignSelf: "flex-start" }} disabled={!f.regs.length} onClick={() => choose(f)}>
+                {f.name} · {f.trainer}{f.regs.length ? "" : " (매출 현황에 등록 기록 없음)"}
+              </button>
             ))}
+          </div>
+        )}
+        {picked && (
+          <div className="rf-found">
+            <div className="rf-auto">
+              <div><small>등록일</small><b>{regDate ? regDate.slice(2).replace(/-/g, ".") : "-"}</b></div>
+              <div><small>담당자</small><b>{trainer || picked.trainer}</b></div>
+              <div><small>등록 프로그램</small><b>{p.label}</b></div>
+              <div><small>사용 횟수</small><b>{used}회</b></div>
+            </div>
+            {picked.regs.length > 1 && (
+              <div className="toolbar att-tools">
+                <small className="vnote">다른 등록:</small>
+                {picked.regs.map((g, i) => <button key={i} className="btn-ghost" aria-pressed={g.date === regDate} style={{ minHeight: 30, padding: "2px 10px", fontSize: 13 }} onClick={() => pickReg(picked, g)}>{g.date.slice(2).replace(/-/g, ".")} · {g.program}</button>)}
+              </div>
+            )}
+            <button className="btn-ghost" style={{ minHeight: 30, padding: "2px 10px", fontSize: 13, alignSelf: "flex-start" }} onClick={() => setEdit(!edit)}>{edit ? "수정 닫기" : "내용이 다르면 직접 수정"}</button>
+            {edit && (
+              <div className="rf-grid">
+                <label className="field"><span>등록일</span><input type="date" value={regDate} onChange={(e) => setRegDate(e.target.value)} /></label>
+                <label className="field"><span>담당자</span>
+                  <select value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">선택</option>{trainers.map((t) => <option key={t}>{t}</option>)}</select>
+                </label>
+                <label className="field"><span>등록 프로그램</span>
+                  <select value={program} onChange={(e) => setProgram(e.target.value)}>{REFUND_PROGRAMS.map((x) => <option key={x.id} value={x.id}>{x.label} ({won(x.price)})</option>)}</select>
+                </label>
+                <label className="field"><span>사용 횟수</span>
+                  <select value={used} onChange={(e) => setUsed(Number(e.target.value))}>
+                    {Array.from({ length: 10 }, (_, i) => i).filter((i) => i < p.sessions).map((i) => <option key={i} value={i}>{i === 0 ? "없음" : `${i}회`}</option>)}
+                  </select>
+                </label>
+              </div>
+            )}
           </div>
         )}
         <label className="field" style={{ marginTop: 12 }}><span>환불 사유</span><textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="예: 이사로 이용이 어려움" /></label>
       </div>}
-      {branch && c && (
+      {branch && picked && c && (
         <div className="branch visits rf-calc">
           <h3>환불 금액</h3>
           <ul>
@@ -125,6 +155,9 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
             <li><span>{method === "cash" ? "부가세 (현금은 미포함)" : "부가세 10%"}</span><b>{method === "cash" ? "0원" : `+ ${won(c.vat)}`}</b></li>
             <li className="rf-total"><span>최종 환불금</span><b>{won(c.total)}</b></li>
           </ul>
+          {period && (period.ok
+            ? <p className="rf-ok">✅ 환불 가능 기간이에요. 등록일 {period.reg}부터 {p.sessions}주, <b>{period.until}까지</b> ({period.days}일 남음)</p>
+            : <p className="err">⚠️ 환불 가능 기간이 지났어요. 등록일 {period.reg}부터 {p.sessions}주, {period.until}에 마감됐어요.</p>)}
           {c.overHalf && c.used > 0 && <p className="err">⚠️ 전체 회차의 50% 이상을 이용했어요. 약관상 환불 불가 대상이에요.</p>}
           <button className="primary" disabled={!ready || busy} onClick={save}>{busy ? "저장 중…" : "환불 기록 저장"}</button>
           {msg && <p className="vnote">{msg}</p>}
