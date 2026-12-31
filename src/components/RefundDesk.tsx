@@ -188,7 +188,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
             )}
           </div>
         )}
-        <label className="field" style={{ marginTop: 12 }}><span>환불 사유</span><textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="예: 이사로 이용이 어려움" /></label>
+        <label className="field" style={{ marginTop: 12 }}><span>환불 사유</span><textarea rows={3} value={reason} onChange={(e) => { setReason(e.target.value); const t = e.target; t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; }} placeholder="예: 이사로 이용이 어려움" /></label>
       </div>}
       {branch && picked && c && (
         <div className="branch visits rf-calc">

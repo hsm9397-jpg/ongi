@@ -1039,3 +1039,4 @@ details.contra-first[open] .contra-more{display:none}
 .ck-ptable td:first-child, .ck-ptable th:first-child { text-align: left; }
 .ck-ptable td:not(:first-child) { font-weight: 700; }
 .refund textarea { resize: none; }
+.refund textarea { overflow: hidden; field-sizing: content; min-height: 84px; }
