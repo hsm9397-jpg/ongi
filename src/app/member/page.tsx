@@ -1,6 +1,5 @@
 import MemberPortal from "@/components/MemberPortal";
-import EventNotice from "@/components/EventNotice";
-import AnnivNotice from "@/components/AnnivNotice";
+import ReregPromo from "@/components/ReregPromo";
 import { TEAM, LINKS } from "@/config/site";
 import BookingFlow from "@/components/BookingFlow";
 import { BOOKING, BRANCHES, publicBranches } from "@/config/branches";
@@ -35,10 +34,8 @@ export default function MemberPage() {
         }
         notices={
           <>
-            <div id="promo" className="promo-anchor">
-              <EventNotice img="/event/anniv-member-1231-v2.webp" alt="온기 1주년 감사제 회원 혜택: 근막이완 1회 추가 증정(네이버 리뷰 작성 시), 모든 프로그램 10% 할인(금액권 제외), 감사 사은품 증정. 기간 2026년 11월 1일부터 12월 31일까지" until="2026-12-31" />
-            </div>
-            <AnnivNotice />
+            {/* 2027-01-01 대표: 1주년 감사제·가격 공지 내리고 재등록 프로모션 */}
+            <ReregPromo />
           </>
         }
       />
