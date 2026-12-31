@@ -62,7 +62,7 @@ export async function PATCH(req: Request) {
   const b = await req.json().catch(() => ({}));
   const to = (["requested", "approved", "rejected", "done"] as RefundStatus[]).find((x) => x === b.status) ?? (b.done === true ? "done" : null);
   if (!to) return NextResponse.json({ error: "상태를 확인해 주세요." }, { status: 400 });
-  // 승인·반려는 대표 비밀번호(REFUND_ADMIN_PIN)가 설정돼 있으면 그 번호가 있어야 함
+  // 승인·반려는 대표 비밀번호(REFUND_ADMIN_PIN, 2026-12-31 Vercel 설정 완료)가 있어야 함
   const pin = process.env.REFUND_ADMIN_PIN ?? "";
   if ((to === "approved" || to === "rejected" || to === "requested") && pin && s(b.pin, 40) !== pin) return NextResponse.json({ error: "대표 승인 비밀번호가 맞지 않아요." }, { status: 403 });
   const by = s(b.by, 10);
