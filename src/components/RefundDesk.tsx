@@ -1,7 +1,7 @@
 "use client";
 // 직원 화면 '환불 처리' (2026-12-31 대표): 결제 방식 → 회원 정보 → 프로그램·사용 횟수 → 환불금 자동 계산 → 기록 저장
 import { useCallback, useEffect, useState } from "react";
-import { PAY_LABEL, REFUND_PROGRAMS, STATUS_LABEL, calcRefund, statusOf, type PayMethod, type RefundRecord, type RefundStatus } from "@/lib/refundCalc";
+import { PAY_LABEL, REFUND_PROGRAMS, progId, STATUS_LABEL, calcRefund, statusOf, type PayMethod, type RefundRecord, type RefundStatus } from "@/lib/refundCalc";
 
 type Found = { name: string; trainer: string; regs: { date: string; program: string; total: number; branch: string }[]; used: number | null };
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
@@ -89,7 +89,8 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   };
   const pickReg = (f: Found, g: Found["regs"][number]) => {
     setName(f.name); setTrainer(trainers.includes(f.trainer) ? f.trainer : ""); setRegDate(g.date);
-    const prog = REFUND_PROGRAMS.find((x) => x.sessions === g.total);
+    const curDur = REFUND_PROGRAMS.find((x) => x.id === program)?.dur ?? 50;
+    const prog = REFUND_PROGRAMS.find((x) => x.id === progId(branch === "sl" ? curDur : 50, g.total));
     if (prog) setProgram(prog.id);
     const isLatest = f.regs[f.regs.length - 1] === g;
     if (isLatest && f.used != null) setUsed(Math.min(f.used, (prog?.sessions ?? 10) - 1));
@@ -110,7 +111,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
       <div className="branch visits">
         <h3>지점</h3>
         <div className="toolbar att-tools">
-          {branches.map((b) => <button key={b.id} className="att-btn" aria-pressed={branch === b.id} onClick={() => { setBranch(b.id); setTrainer(""); setFound(null); }}>{b.name}</button>)}
+          {branches.map((b) => <button key={b.id} className="att-btn" aria-pressed={branch === b.id} onClick={() => { setBranch(b.id); setTrainer(""); setFound(null); if (b.id !== "sl") setProgram(String(REFUND_PROGRAMS.find((x) => x.id === program)?.sessions ?? 10)); }}>{b.name}</button>)}
         </div>
         {!branch && <p className="vnote">지점을 먼저 골라 주세요.</p>}
       </div>
@@ -156,6 +157,12 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
               <div><small>등록 프로그램</small><b>{p.label}</b></div>
               <div><small>사용 횟수</small><b>{used}회</b></div>
             </div>
+            {branch === "sl" && (
+              <div className="toolbar att-tools">
+                <small className="vnote">시간:</small>
+                {([25, 50, 80] as const).map((d) => <button key={d} className="att-btn" aria-pressed={p.dur === d} onClick={() => setProgram(progId(d, p.sessions))}>{d}분</button>)}
+              </div>
+            )}
             {picked.regs.length > 1 && (
               <div className="toolbar att-tools">
                 <small className="vnote">다른 등록:</small>
@@ -170,7 +177,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
                   <select value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">선택</option>{trainers.map((t) => <option key={t}>{t}</option>)}</select>
                 </label>
                 <label className="field"><span>등록 프로그램</span>
-                  <select value={program} onChange={(e) => setProgram(e.target.value)}>{REFUND_PROGRAMS.map((x) => <option key={x.id} value={x.id}>{x.label} ({won(method === "cash" ? x.price : Math.round(x.price * 1.1))})</option>)}</select>
+                  <select value={program} onChange={(e) => setProgram(e.target.value)}>{REFUND_PROGRAMS.filter((x) => branch === "sl" || x.dur === 50).map((x) => <option key={x.id} value={x.id}>{x.label} ({won(method === "cash" ? x.price : Math.round(x.price * 1.1))})</option>)}</select>
                 </label>
                 <label className="field"><span>사용 횟수</span>
                   <select value={used} onChange={(e) => setUsed(Number(e.target.value))}>

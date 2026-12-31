@@ -2,11 +2,20 @@
 // 환불금 = 등록 총액 − 위약금(등록 총액의 10%) − 사용 횟수 × 1회 정가. 계좌이체·카드는 부가세 포함가(1회 11만·5회 49.5만·10회 88만, 정가 11만),
 // 현금은 부가세 뺀 기존가(10만·45만·80만, 정가 10만)로 계산 (2026-12-31 대표).
 
-export const REFUND_PROGRAMS = [
-  { id: "1", label: "근막이완 1회", sessions: 1, price: 100000 },
-  { id: "5", label: "근막이완 5회", sessions: 5, price: 450000 },
-  { id: "10", label: "근막이완 10회", sessions: 10, price: 800000 },
-] as const;
+// price·unit은 부가세 별도 기준. dur: 시간(분). 선릉점만 25·80분 (2026-12-31 대표)
+export type RefundProgram = { id: string; label: string; sessions: number; price: number; unit: number; dur: 25 | 50 | 80 };
+export const REFUND_PROGRAMS: RefundProgram[] = [
+  { id: "1", label: "근막이완 1회", sessions: 1, price: 100000, unit: 100000, dur: 50 },
+  { id: "5", label: "근막이완 5회", sessions: 5, price: 450000, unit: 100000, dur: 50 },
+  { id: "10", label: "근막이완 10회", sessions: 10, price: 800000, unit: 100000, dur: 50 },
+  { id: "25-1", label: "25분 집중 이완 1회", sessions: 1, price: 60000, unit: 60000, dur: 25 },
+  { id: "25-5", label: "25분 집중 이완 5회", sessions: 5, price: 280000, unit: 60000, dur: 25 },
+  { id: "25-10", label: "25분 집중 이완 10회", sessions: 10, price: 540000, unit: 60000, dur: 25 },
+  { id: "80-1", label: "80분 전신 케어 1회", sessions: 1, price: 160000, unit: 160000, dur: 80 },
+  { id: "80-5", label: "80분 전신 케어 5회", sessions: 5, price: 720000, unit: 160000, dur: 80 },
+  { id: "80-10", label: "80분 전신 케어 10회", sessions: 10, price: 1280000, unit: 160000, dur: 80 },
+];
+export const progId = (dur: number, sessions: number) => (dur === 50 ? String(sessions) : `${dur}-${sessions}`);
 export const UNIT_PRICE = 100000;
 export type PayMethod = "transfer" | "card" | "cash";
 export const PAY_LABEL: Record<PayMethod, string> = { transfer: "계좌이체", card: "카드 결제", cash: "현금" };
@@ -18,7 +27,7 @@ export function calcRefund(programId: string, used: number, method: PayMethod, t
   if (!p) return null;
   const v = method === "cash" ? 1 : 1.1;
   const price = Math.round(p.price * v);
-  const unit = Math.round(UNIT_PRICE * v);
+  const unit = Math.round(p.unit * v);
   const penalty = Math.round(price * 0.1);
   const deduct = used * unit;
   const base = Math.max(0, price - penalty - deduct);
