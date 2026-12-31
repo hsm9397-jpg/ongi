@@ -121,8 +121,8 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
           {method === "card" && <label className="field"><span>승인번호</span><input value={approval} onChange={(e) => setApproval(e.target.value)} /></label>}
           {method === "card" && <label className="field"><span>승인날짜</span><input type="date" value={approvalDate} onChange={(e) => setApprovalDate(e.target.value)} /></label>}
         </div>
-        {method === "card" && <div className="toolbar att-tools" style={{ marginTop: 10 }}>
-          <small className="vnote">첫 방문 비용</small>
+        {method === "card" && <div className="rf-trial">
+          <b>첫 방문 비용 (7.7만원)을 이 카드로 같이 결제했나요?</b>
           <button className="att-btn" aria-pressed={trialWith} onClick={() => setTrialWith(true)}>함께 결제</button>
           <button className="att-btn" aria-pressed={!trialWith} onClick={() => setTrialWith(false)}>별도 결제</button>
         </div>}
@@ -193,7 +193,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
             ? <p className="rf-ok">✅ 환불 가능 기간이에요. 등록일 {period.reg}부터 {p.sessions}주, <b>{period.until}까지</b> ({period.days}일 남음)</p>
             : <p className="err">⚠️ 환불 가능 기간이 지났어요. 등록일 {period.reg}부터 {p.sessions}주, {period.until}에 마감됐어요.</p>)}
           <label className="field" style={{ marginTop: 10 }}><span>회원 안내 문구</span><textarea rows={method === "card" ? 6 : 3} readOnly value={guide} onFocus={(e) => e.target.select()} /></label>
-          <button className="btn-ghost" style={{ minHeight: 36, padding: "4px 14px", alignSelf: "flex-start" }} onClick={copyGuide}>{copied ? "복사했어요 ✓" : "📋 안내 문구 복사"}</button>
+          <button className="btn-ghost" style={{ minHeight: 40, padding: "6px 16px", alignSelf: "flex-start", margin: "14px 0 22px" }} onClick={copyGuide}>{copied ? "복사했어요 ✓" : "📋 안내 문구 복사"}</button>
           {c.overHalf && c.used > 0 && <p className="err">⚠️ 전체 회차의 50% 이상을 이용했어요. 약관상 환불 불가 대상이에요.</p>}
           <button className="primary" disabled={!ready || busy} onClick={save}>{busy ? "저장 중…" : "환불 기록 저장"}</button>
           {msg && <p className="vnote">{msg}</p>}
