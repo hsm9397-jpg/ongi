@@ -52,7 +52,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
       .then((r) => r.json()).then((j) => { const ps: Found[] = j.people ?? []; setFound(ps); setPicked(null); if (ps.length === 1 && ps[0].regs.length) choose(ps[0]); }).catch(() => setFound([])).finally(() => setSearching(false));
   };
   const pickReg = (f: Found, g: Found["regs"][number]) => {
-    setName(f.name); setTrainer(trainers.includes(f.trainer) ? f.trainer : ""); setRegDate(g.date); setApprovalDate(g.date); // 결제일 = 승인날짜 (2026-12-31 대표)
+    setName(f.name); setTrainer(trainers.includes(f.trainer) ? f.trainer : ""); setRegDate(g.date);
     const prog = REFUND_PROGRAMS.find((x) => x.sessions === g.total);
     if (prog) setProgram(prog.id);
     const isLatest = f.regs[f.regs.length - 1] === g;
@@ -99,6 +99,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
           {method === "card" && <label className="field"><span>카드 종류</span><input list="rf-cards" value={cardType} onChange={(e) => setCardType(e.target.value)} placeholder="예: 신한카드" />
             <datalist id="rf-cards">{["신한카드", "삼성카드", "현대카드", "KB국민카드", "롯데카드", "하나카드", "우리카드", "BC카드", "NH농협카드", "카카오뱅크"].map((x) => <option key={x} value={x} />)}</datalist></label>}
           {method === "card" && <label className="field"><span>승인번호</span><input value={approval} onChange={(e) => setApproval(e.target.value)} /></label>}
+          {method === "card" && <label className="field"><span>승인날짜</span><input type="date" value={approvalDate} onChange={(e) => setApprovalDate(e.target.value)} /></label>}
         </div>
         {found && !picked && (
           <div className="rf-found">
@@ -118,7 +119,6 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
               <div><small>담당자</small><b>{trainer || picked.trainer}</b></div>
               <div><small>등록 프로그램</small><b>{p.label}</b></div>
               <div><small>사용 횟수</small><b>{used}회</b></div>
-              {method === "card" && <div><small>승인날짜</small><b>{approvalDate ? approvalDate.slice(2).replace(/-/g, ".") : "-"}</b></div>}
             </div>
             {picked.regs.length > 1 && (
               <div className="toolbar att-tools">
@@ -130,7 +130,6 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
             {edit && (
               <div className="rf-grid">
                 <label className="field"><span>등록일</span><input type="date" value={regDate} onChange={(e) => setRegDate(e.target.value)} /></label>
-                {method === "card" && <label className="field"><span>승인날짜</span><input type="date" value={approvalDate} onChange={(e) => setApprovalDate(e.target.value)} /></label>}
                 <label className="field"><span>담당자</span>
                   <select value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">선택</option>{trainers.map((t) => <option key={t}>{t}</option>)}</select>
                 </label>
