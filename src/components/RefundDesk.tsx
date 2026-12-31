@@ -12,6 +12,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   const [account, setAccount] = useState("");
   const [approval, setApproval] = useState("");
   const [cardType, setCardType] = useState("");
+  const [trialWith, setTrialWith] = useState(false);
   const [approvalDate, setApprovalDate] = useState("");
   const [trainer, setTrainer] = useState("");
   const [program, setProgram] = useState("10");
@@ -36,7 +37,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   useEffect(load, [load]);
   const p = REFUND_PROGRAMS.find((x) => x.id === program)!;
   useEffect(() => { if (used >= p.sessions) setUsed(Math.max(0, p.sessions - 1)); }, [p.sessions, used]);
-  const c = calcRefund(program, used, method);
+  const c = calcRefund(program, used, method, trialWith);
   // 약관: 회원권 1회당 1주의 환불 가능 기한 (예: 10회 → 10주), 등록일 기준 (2026-12-31 대표)
   const period = (() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(regDate)) return null;
@@ -61,13 +62,13 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   };
   // 회원을 고르면 가장 최근 등록으로 자동 입력 (2026-12-31 대표: 계좌·사유만 적으면 되게)
   const choose = (f: Found) => pickReg(f, f.regs[f.regs.length - 1]);
-  const ready = !!branch && !!picked && !!name.trim() && !!trainer && (method === "transfer" ? !!account.trim() : method === "card" ? !!cardType.trim() && !!approval.trim() && !!approvalDate : true);
+  const ready = !!branch && !!picked && !!name.trim() && !!trainer && (method === "card" ? !!cardType.trim() && !!approval.trim() && !!approvalDate : !!account.trim());
   const save = async () => {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/staff/refunds", { method: "POST", headers: h, body: JSON.stringify({ method, name, account, cardType, approval, approvalDate, trainer, program, used, branch: br?.name, regDate, reason }) }).then((x) => x.json()).catch(() => ({ error: "저장하지 못했어요." }));
+    const r = await fetch("/api/staff/refunds", { method: "POST", headers: h, body: JSON.stringify({ method, name, account, cardType, trialWith, approval, approvalDate, trainer, program, used, branch: br?.name, regDate, reason }) }).then((x) => x.json()).catch(() => ({ error: "저장하지 못했어요." }));
     setBusy(false);
     if (r.error) return setMsg(r.error);
-    setMsg("저장했어요."); setName(""); setRegDate(""); setReason(""); setPicked(null); setFound(null); setEdit(false); setAccount(""); setApproval(""); setCardType(""); setApprovalDate(""); setUsed(0); load();
+    setMsg("저장했어요."); setName(""); setRegDate(""); setReason(""); setPicked(null); setFound(null); setEdit(false); setAccount(""); setApproval(""); setCardType(""); setTrialWith(false); setApprovalDate(""); setUsed(0); load();
   };
   const toggle = async (id: string, done: boolean) => {
     await fetch("/api/staff/refunds", { method: "PATCH", headers: h, body: JSON.stringify({ id, done }) }).catch(() => null);
@@ -95,12 +96,17 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
               <button type="button" className="btn-ghost" style={{ minHeight: 40, padding: "4px 14px" }} onClick={search}>{searching ? "…" : "검색"}</button>
             </span>
           </label>
-          {method === "transfer" && <label className="field"><span>계좌번호 (은행·예금주 포함)</span><input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="예: 우리 1002-000-000000 홍길동" /></label>}
+          {method !== "card" && <label className="field"><span>환불받을 계좌번호 (은행·예금주 포함)</span><input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="예: 우리 1002-000-000000 홍길동" /></label>}
           {method === "card" && <label className="field"><span>카드 종류</span><input list="rf-cards" value={cardType} onChange={(e) => setCardType(e.target.value)} placeholder="예: 신한카드" />
             <datalist id="rf-cards">{["신한카드", "삼성카드", "현대카드", "KB국민카드", "롯데카드", "하나카드", "우리카드", "BC카드", "NH농협카드", "카카오뱅크"].map((x) => <option key={x} value={x} />)}</datalist></label>}
           {method === "card" && <label className="field"><span>승인번호</span><input value={approval} onChange={(e) => setApproval(e.target.value)} /></label>}
           {method === "card" && <label className="field"><span>승인날짜</span><input type="date" value={approvalDate} onChange={(e) => setApprovalDate(e.target.value)} /></label>}
         </div>
+        {method === "card" && <div className="toolbar att-tools" style={{ marginTop: 10 }}>
+          <small className="vnote">첫 방문 비용</small>
+          <button className="att-btn" aria-pressed={trialWith} onClick={() => setTrialWith(true)}>함께 결제</button>
+          <button className="att-btn" aria-pressed={!trialWith} onClick={() => setTrialWith(false)}>별도 결제</button>
+        </div>}
         {found && !picked && (
           <div className="rf-found">
             {!found.length && <p className="vnote">이 지점 담당 회원 중에 그 이름이 없어요.</p>}
@@ -158,6 +164,14 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
             <li><span>{method === "cash" ? "부가세 (현금은 미포함)" : "부가세 10%"}</span><b>{method === "cash" ? "0원" : `+ ${won(c.vat)}`}</b></li>
             <li className="rf-total"><span>최종 환불금</span><b>{won(c.total)}</b></li>
           </ul>
+          {method === "card" && <>
+            <p className="vnote">카드는 부분취소가 안 돼서, 차액을 먼저 입금받고 카드 결제를 전액 취소해요.</p>
+            <ul>
+              <li><span>카드 결제 금액 (등록 총액 + 부가세{c.trialWith ? " + 첫 방문 7.7만" : ""})</span><b>{won(c.paid)}</b></li>
+              <li><span>최종 환불금</span><b>− {won(c.total)}</b></li>
+              <li className="rf-total"><span>입금받을 차액</span><b>{won(c.diff)}</b></li>
+            </ul>
+          </>}
           {period && (period.ok
             ? <p className="rf-ok">✅ 환불 가능 기간이에요. 등록일 {period.reg}부터 {p.sessions}주, <b>{period.until}까지</b> ({period.days}일 남음)</p>
             : <p className="err">⚠️ 환불 가능 기간이 지났어요. 등록일 {period.reg}부터 {p.sessions}주, {period.until}에 마감됐어요.</p>)}
@@ -175,7 +189,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
               <b>{r.done ? "✅" : "⏳"} {r.name} · {won(r.total)}</b>
               <small>{md(r.at)} · {r.branch ? `${r.branch} · ` : ""}{PAY_LABEL[r.method]} · {r.program}{r.regDate ? ` (등록 ${r.regDate.slice(2).replace(/-/g, ".")})` : ""} · 사용 {r.used}회 · 담당 {r.trainer}</small>
               {r.reason && <small>사유: {r.reason}</small>}
-              <small>{r.method === "transfer" ? `계좌: ${r.account}` : r.method === "card" ? `${r.cardType ? `${r.cardType} · ` : ""}승인 ${r.approval} (${r.approvalDate})` : "현금 환불"}</small>
+              <small>{r.method === "card" ? `${r.cardType ? `${r.cardType} · ` : ""}승인 ${r.approval} (${r.approvalDate})${r.diff != null ? ` · 차액 입금 ${won(r.diff)}${r.trialWith ? " (첫 방문 함께 결제)" : ""}` : ""}` : `${r.method === "cash" ? "현금 결제 · " : ""}계좌: ${r.account ?? "-"}`}</small>
               <button className="btn-ghost" style={{ minHeight: 34, padding: "4px 14px", alignSelf: "flex-start" }} onClick={() => toggle(r.id, !r.done)}>{r.done ? "처리 완료 취소" : "처리 완료로 표시"}</button>
             </li>
           ))}
