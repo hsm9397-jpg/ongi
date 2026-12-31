@@ -38,6 +38,12 @@ export default function KioskRegister({ ckey, branch, onHome, onStay }: { ckey: 
     items: (branch === "main" && now >= MAIN_FROM && p.title.startsWith("근막이완") ? MAIN_2027 : p.items).filter((it) => !it.name.startsWith("첫 방문")),
   }));
   const w = PRICES.wallet;
+  // 선릉점은 25분·50분·80분 가격표 (2026-12-31 대표 가격표 이미지, 부가세 별도가 ×1.1 = 부가세 포함가)
+  const SL_TABLE: [string, string, string, string][] = [
+    ["25분 집중 이완", "6.6만원", "30.8만원", "59.4만원"],
+    ["50분 토탈 케어", "11만원", "49.5만원", "88만원"],
+    ["80분 전신 케어", "17.6만원", "79.2만원", "140.8만원"],
+  ];
 
   return (
     <div className="ck-card">
@@ -47,7 +53,16 @@ export default function KioskRegister({ ckey, branch, onHome, onStay }: { ckey: 
         {step === 0 && (
           <div className="ck-price">
             {/* 2026-12-29 대표: 근막이완·금액권 박스 구분, 안내 문구 주황 강조 */}
-            {packages.map((p) => (
+            {branch === "sl" ? (
+              <section className="ck-pbox">
+                <h3>근막이완 컨디셔닝 <small>패키지권</small></h3>
+                <table className="ck-ptable">
+                  <thead><tr><th>프로그램</th><th>1회</th><th>5회</th><th>10회</th></tr></thead>
+                  <tbody>{SL_TABLE.map(([n, a, b, c]) => <tr key={n}><td>{n}</td><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody>
+                </table>
+                <p className="ck-em">1회당 1주의 환불 가능 기한이 주어집니다. (예: 10회 → 10주)<br />사용 기한이 없으며, 비용 없이 양도할 수 있습니다.</p>
+              </section>
+            ) : packages.map((p) => (
               <section key={p.title} className="ck-pbox">
                 <h3>{p.title} <small>패키지권</small></h3>
                 <ul>{p.items.map((it) => <li key={it.name}><span>{it.name}</span><b>{it.price}</b>{"note" in it && it.note ? <small>{String(it.note)}</small> : null}</li>)}</ul>

@@ -1033,3 +1033,8 @@ details.contra-first[open] .contra-more{display:none}
 .rf-checks.ok span { background: #e8f3e6; color: #2f6b2a; }
 .rf-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rf-act input { flex: 1 1 280px; min-height: 38px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.15); border-radius: 8px; }
+.ck-ptable { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 1em; }
+.ck-ptable th, .ck-ptable td { padding: 10px 6px; text-align: center; border-bottom: 1px solid rgba(0,0,0,.08); }
+.ck-ptable th { font-size: .85em; color: #7a6a5c; font-weight: 600; }
+.ck-ptable td:first-child, .ck-ptable th:first-child { text-align: left; }
+.ck-ptable td:not(:first-child) { font-weight: 700; }
