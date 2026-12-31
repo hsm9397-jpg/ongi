@@ -268,20 +268,17 @@ function RefundStats({ items }: { items: RefundRecord[] }) {
 /** 환불 기록 + 검증 단계: 승인 대기 → 대표 승인/반려 → 처리 완료 */
 function RefundRecords({ items, staffKey, reload }: { items: RefundRecord[] | null; staffKey: string; reload: () => void }) {
   const [tab, setTab] = useState<RefundStatus | "all">("requested");
-  const [by, setBy] = useState("");
   const [pin, setPin] = useState("");
   const [act, setAct] = useState<{ id: string; to: RefundStatus } | null>(null);
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
-  useEffect(() => { setBy(localStorage.getItem("ongi-refund-by") ?? ""); }, []);
   const list = (items ?? []).filter((r) => tab === "all" || statusOf(r) === tab);
   const count = (t: RefundStatus) => (items ?? []).filter((r) => statusOf(r) === t).length;
   const md = (iso: string) => kst(iso).slice(2).replace(/-/g, ".");
   const send = async () => {
     if (!act) return;
     setErr("");
-    localStorage.setItem("ongi-refund-by", by);
-    const r = await fetch("/api/staff/refunds", { method: "PATCH", headers: { "x-staff-key": staffKey, "Content-Type": "application/json" }, body: JSON.stringify({ id: act.id, status: act.to, by, pin, note }) }).then((x) => x.json()).catch(() => ({ error: "저장하지 못했어요." }));
+    const r = await fetch("/api/staff/refunds", { method: "PATCH", headers: { "x-staff-key": staffKey, "Content-Type": "application/json" }, body: JSON.stringify({ id: act.id, status: act.to, pin, note }) }).then((x) => x.json()).catch(() => ({ error: "저장하지 못했어요." }));
     if (r.error) return setErr(r.error);
     setAct(null); setNote(""); reload();
   };
@@ -303,8 +300,7 @@ function RefundRecords({ items, staffKey, reload }: { items: RefundRecord[] | nu
         </ol>
       </div>
       <div className="rf-grid">
-        <label className="field"><span>처리하는 사람</span><input value={by} onChange={(e) => setBy(e.target.value)} placeholder="이름" /></label>
-        <label className="field"><span>대표 승인 비밀번호 (승인·반려 때)</span><input type="password" value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+        <label className="field"><span>승인 번호</span><input type="password" value={pin} onChange={(e) => setPin(e.target.value)} /></label>
       </div>
       <div className="toolbar att-tools" style={{ marginTop: 10 }}>
         {(["requested", "approved", "done", "rejected"] as RefundStatus[]).map((t) => <button key={t} className="att-btn" aria-pressed={tab === t} onClick={() => setTab(t)}>{STATUS_LABEL[t]} {count(t)}</button>)}
