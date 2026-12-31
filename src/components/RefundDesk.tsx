@@ -38,6 +38,26 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   const p = REFUND_PROGRAMS.find((x) => x.id === program)!;
   useEffect(() => { if (used >= p.sessions) setUsed(Math.max(0, p.sessions - 1)); }, [p.sessions, used]);
   const c = calcRefund(program, used, method, trialWith);
+  const [copied, setCopied] = useState(false);
+  // 회원 안내 문구 (2026-12-31 대표 가이드)
+  const guide = (() => {
+    if (!c) return "";
+    const v = method === "cash" ? 1 : 1.1;
+    const A = Math.round(c.price * v), B = Math.round(c.penalty * v), C = Math.round(c.deduct * v);
+    const n = (x: number) => `${x.toLocaleString("ko-KR")}원`;
+    if (method === "card") return [
+      `환불 금액은 등록 총액 ${n(A)}의 위약금 10%인 ${n(B)}과 사용한 횟수 만큼의 정가 차감액인 ${n(C)}${c.trialWith ? `, 체험 금액 ${n(77000)}` : ""}을 더한 ${n(c.diff)}입니다.`,
+      "카드결제는 부분 취소가 안되기 때문에 차액을 결제해주시면 결제건은 통취소가 됩니다.",
+      `차액은 부가세가 더해진 ${n(c.diff)}입니다.`,
+      "계좌: 우리은행 1005 904 902579 예금주 현승민(온기 근막이완)",
+      "입금 확인되는대로 카드 취소 처리 됩니다.",
+    ].join("\n");
+    return [
+      `환불 금액은 등록 총액 ${n(A)}에서 위약금 10%인 ${n(B)}과 사용한 횟수 만큼의 정가 차감액인 ${n(C)}을 더한 ${n(B + C)}을 제외한 ${n(c.total)}입니다.`,
+      "받으실 계좌를 남겨주시면 처리해드리겠습니다.",
+    ].join("\n");
+  })();
+  const copyGuide = () => { navigator.clipboard?.writeText(guide).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => null); };
   // 약관: 회원권 1회당 1주의 환불 가능 기한 (예: 10회 → 10주), 등록일 기준 (2026-12-31 대표)
   const period = (() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(regDate)) return null;
@@ -175,6 +195,8 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
           {period && (period.ok
             ? <p className="rf-ok">✅ 환불 가능 기간이에요. 등록일 {period.reg}부터 {p.sessions}주, <b>{period.until}까지</b> ({period.days}일 남음)</p>
             : <p className="err">⚠️ 환불 가능 기간이 지났어요. 등록일 {period.reg}부터 {p.sessions}주, {period.until}에 마감됐어요.</p>)}
+          <label className="field" style={{ marginTop: 10 }}><span>회원 안내 문구</span><textarea rows={method === "card" ? 6 : 3} readOnly value={guide} onFocus={(e) => e.target.select()} /></label>
+          <button className="btn-ghost" style={{ minHeight: 36, padding: "4px 14px", alignSelf: "flex-start" }} onClick={copyGuide}>{copied ? "복사했어요 ✓" : "📋 안내 문구 복사"}</button>
           {c.overHalf && c.used > 0 && <p className="err">⚠️ 전체 회차의 50% 이상을 이용했어요. 약관상 환불 불가 대상이에요.</p>}
           <button className="primary" disabled={!ready || busy} onClick={save}>{busy ? "저장 중…" : "환불 기록 저장"}</button>
           {msg && <p className="vnote">{msg}</p>}
