@@ -1038,3 +1038,4 @@ details.contra-first[open] .contra-more{display:none}
 .ck-ptable th { font-size: .85em; color: #7a6a5c; font-weight: 600; }
 .ck-ptable td:first-child, .ck-ptable th:first-child { text-align: left; }
 .ck-ptable td:not(:first-child) { font-weight: 700; }
+.refund textarea { resize: none; }
