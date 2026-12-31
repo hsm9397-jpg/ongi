@@ -6,9 +6,20 @@ const FROM = new Date("2027-01-01T00:00:00+09:00").getTime();
 const UNTIL = new Date("2027-03-31T23:59:59+09:00").getTime();
 const KAKAO = "http://pf.kakao.com/_eYctn/chat";
 
-export default function ReregPromo() {
+/** hideFor: 이 선생님 담당 회원에게는 안 보임 (본점 회원 제외, 2026-12-31 대표) */
+export default function ReregPromo({ hideFor = [] }: { hideFor?: string[] }) {
   const [on, setOn] = useState(false);
-  useEffect(() => { const t = Date.now(); setOn(t >= FROM && t <= UNTIL); }, []);
+  useEffect(() => {
+    const t = Date.now();
+    if (t < FROM || t > UNTIL) return;
+    let token = "";
+    try { token = JSON.parse(localStorage.getItem("ongi-member") || "null")?.token ?? ""; } catch {}
+    if (!token) return;
+    fetch("/api/members/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
+      .then((r) => r.json())
+      .then((j) => { if (!j.error && !j.expired && !hideFor.includes(j.trainer ?? "")) setOn(true); })
+      .catch(() => null);
+  }, [hideFor]);
   if (!on) return null;
   return (
     <div className="an" id="promo">

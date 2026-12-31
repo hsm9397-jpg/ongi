@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (!m) return NextResponse.json({ expired: true });
   try {
     if (m.group === "금액권") {
-      return NextResponse.json({ kind: "wallet", wallets: await walletOf(m.id) });
+      return NextResponse.json({ kind: "wallet", trainer: m.trainer ?? null, wallets: await walletOf(m.id) });
     }
     const names = [...new Set((await linkedGroup(m.name, m.id).catch(() => [m])).map((g) => g.name))];
     const [histLists, left] = await Promise.all([Promise.all(names.map(historyOf)), remainingOf(m.name, m.id)]);

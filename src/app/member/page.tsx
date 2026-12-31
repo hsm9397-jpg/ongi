@@ -35,7 +35,7 @@ export default function MemberPage() {
         notices={
           <>
             {/* 2027-01-01 대표: 1주년 감사제·가격 공지 내리고 재등록 프로모션 */}
-            <ReregPromo />
+            <ReregPromo hideFor={BRANCHES.find((b) => b.id === "main")?.trainers.map((t) => t.name) ?? []} />
           </>
         }
       />
