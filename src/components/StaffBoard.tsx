@@ -107,7 +107,7 @@ export default function StaffBoard() {
       ) : tab === "checkin" ? (
         <Attendance staffKey={key} />
       ) : tab === "sessions" ? (
-        <SessionCheck staffKey={key} />
+        <><MemberProbe staffKey={key} /><SessionCheck staffKey={key} /></>
       ) : tab === "voc" ? (
         <VocBoard staffKey={key} />
       ) : tab === "insight" ? (
@@ -872,6 +872,27 @@ function TermsAgree({ staffKey }: { staffKey: string }) {
 // ---- 회차 점검 (2026-12-10 대표): 회차 번호가 건너뛰었거나 겹친 회원 ----
 type CheckItem = { names: string[]; trainer: string; nums: number[]; missing: number[]; dup: number[]; since: string; last: string };
 type CheckRes = { rule?: { names: string[]; trainer: string; now: number | null; next: number | null; regs: string; ones: string; note?: string }[]; at: number; checked: number; failed: string[]; items: CheckItem[] };
+function MemberProbe({ staffKey }: { staffKey: string }) {
+  const [q, setQ] = useState("");
+  const [out, setOut] = useState("");
+  const run = () => {
+    if (!q.trim()) return;
+    setOut("확인 중…");
+    fetch(`/api/staff/sessions?probe=${encodeURIComponent(q.trim())}`, { headers: { "x-staff-key": staffKey } })
+      .then((r) => r.json()).then((j) => setOut(JSON.stringify(j, null, 1))).catch((e) => setOut(String(e)));
+  };
+  return (
+    <div className="branch visits">
+      <h3>회원 한 명 진단 <small>등록 이력이 안 보일 때</small></h3>
+      <div className="rf-act">
+        <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && run()} placeholder="회원 이름" />
+        <button className="primary" style={{ minHeight: 38 }} onClick={run}>확인</button>
+      </div>
+      {out && <textarea readOnly rows={16} value={out} style={{ width: "100%", fontFamily: "monospace", fontSize: 12, marginTop: 8 }} onFocus={(e) => e.target.select()} />}
+    </div>
+  );
+}
+
 function SessionCheck({ staffKey }: { staffKey: string }) {
   const [res, setRes] = useState<CheckRes | null>(null);
   const [err, setErr] = useState("");

@@ -400,3 +400,32 @@ export async function autoWalletUse(pageId: string, user: string, date: string, 
   }
   return { ok: true, reason: `이용 기록 ${created.length}줄 + 멤버쉽 현황 연결` };
 }
+
+// ---- 회원 한 명 진단 (2026-12-31: 회원 페이지 '등록 이력을 찾지 못했어요' 원인 확인용) ----
+export async function probeMember(q: string) {
+  const { validMembers, linkedGroup } = await import("./members");
+  const list = (await validMembers()) ?? [];
+  const members = list.filter((m) => m.name.includes(q)).map((m) => ({ id: m.id, name: m.name, group: m.group, trainer: m.trainer, codes: [...m.name].map((c) => c.codePointAt(0)!.toString(16)).join(" ") }));
+  const out: { members: typeof members; dbs: unknown[]; lookups: unknown[] } = { members, dbs: [], lookups: [] };
+  for (const db of SALES_DBS()) {
+    try {
+      const { titleProp } = await schemaOf(db);
+      const r = await notion<{ results: Row[] }>(`/databases/${db}/query`, { method: "POST", body: JSON.stringify({ filter: { property: titleProp, title: { contains: q.slice(0, 10) } }, page_size: 100 }) });
+      out.dbs.push({ db: BRANCH_OF[db] ?? db, titleProp, rows: r.results.map((row) => {
+        const raw = plainText(row.properties[titleProp]);
+        const props = Object.entries(row.properties);
+        const rel = props.find(([n, p]) => p.type === "relation" && (n.includes("서비스") || n.includes("프로그램")));
+        return { raw, norm: normName(raw), codes: [...raw].map((c) => c.codePointAt(0)!.toString(16)).join(" "), date: dateOf(props.find(([, p]) => p.type === "date")?.[1]), relProp: rel?.[0] ?? null, relCount: ((rel?.[1]?.relation as unknown[]) ?? []).length };
+      }) });
+    } catch (e) { out.dbs.push({ db: BRANCH_OF[db] ?? db, error: String((e as Error).message).slice(0, 300) }); }
+  }
+  for (const m of members.slice(0, 3)) {
+    try {
+      const group = await linkedGroup(m.name, m.id);
+      const hist = await historyOf(m.name);
+      const left = await remainingOf(m.name, m.id);
+      out.lookups.push({ name: m.name, group, history: hist, left });
+    } catch (e) { out.lookups.push({ name: m.name, error: String((e as Error).message).slice(0, 300) }); }
+  }
+  return out;
+}
