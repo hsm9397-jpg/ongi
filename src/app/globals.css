@@ -1002,3 +1002,10 @@ details.contra-first[open] .contra-more{display:none}
 .att-btn{border:1px solid rgba(140,104,73,.45);background:transparent;color:#5a3f2d;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer}
 .att-btn[aria-pressed="true"]{background:#8c6849;border-color:#8c6849;color:#fff}
 .toolbar.att-tools{justify-content:flex-start}
+/* 환불 처리 (2026-12-31) */
+.rf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.rf-grid input,.rf-grid select{padding:10px 12px;border:1px solid rgba(140,104,73,.3);border-radius:10px;font-size:15px;background:#fff}
+.rf-calc ul{list-style:none;padding:0;margin:8px 0 14px;display:flex;flex-direction:column;gap:6px}
+.rf-calc li{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.rf-calc li.rf-total{border-top:1px solid rgba(140,104,73,.3);padding-top:8px;font-size:18px}
+.rf-calc li.rf-total b{color:#b4673f;font-size:22px}

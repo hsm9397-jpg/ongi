@@ -1,5 +1,6 @@
 "use client";
 
+import RefundDesk from "./RefundDesk";
 import { useCallback, useEffect, useState } from "react";
 import StaffPosts from "./StaffPosts";
 
@@ -26,7 +27,7 @@ export default function StaffBoard() {
   const [authed, setAuthed] = useState(false);
   const [date, setDate] = useState(kstToday());
   const [filter, setFilter] = useState("all");
-  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions" | "terms" | "checkin" | "naver">("main");
+  const [tab, setTab] = useState<"main" | "insight" | "voc" | "board" | "sessions" | "terms" | "checkin" | "naver" | "refund">("main");
   const [data, setData] = useState<B[] | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,7 +84,7 @@ export default function StaffBoard() {
 
   return (
     <>
-      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의(홈페이지)" : tab === "checkin" ? "출석" : tab === "naver" ? "네이버 예약 자동 등록" : "지점 스케줄"}</h1></div>
+      <div className="brand"><small>Conditioning Studio</small><h1 style={{ lineHeight: 1.25, marginTop: 4 }}>{tab === "insight" ? "방문자 인사이트" : tab === "voc" ? "고객의 소리" : tab === "board" ? "게시판" : tab === "sessions" ? "회차 점검" : tab === "terms" ? "약관 동의(홈페이지)" : tab === "checkin" ? "출석" : tab === "naver" ? "네이버 예약 자동 등록" : tab === "refund" ? "환불 처리" : "지점 스케줄"}</h1></div>
       <nav className="staff-tabs" aria-label="직원 화면 메뉴">
         <button aria-pressed={tab === "main"} onClick={() => setTab("main")}>예약 현황 · 알림톡</button>
         <button aria-pressed={tab === "insight"} onClick={() => setTab("insight")}>인사이트</button>
@@ -93,11 +94,14 @@ export default function StaffBoard() {
         <button aria-pressed={tab === "checkin"} onClick={() => setTab("checkin")}>출석</button>
         <button aria-pressed={tab === "naver"} onClick={() => setTab("naver")}>네이버 연동</button>
         <button aria-pressed={tab === "terms"} onClick={() => setTab("terms")}>약관 동의(홈페이지)</button>
+        <button aria-pressed={tab === "refund"} onClick={() => setTab("refund")}>환불 처리</button>
       </nav>
       {tab === "board" ? (
         <StaffPosts staffKey={key} />
       ) : tab === "terms" ? (
         <TermsAgree staffKey={key} />
+      ) : tab === "refund" ? (
+        <RefundDesk staffKey={key} />
       ) : tab === "naver" ? (
         <NaverSync staffKey={key} />
       ) : tab === "checkin" ? (
