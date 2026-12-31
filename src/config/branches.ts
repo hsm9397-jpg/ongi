@@ -110,10 +110,7 @@ export const BRANCHES: Branch[] = [
   {
     naverStore: ["온기PT&근막이완", "온기 PT&근막이완"], // 스마트플레이스 업체명 (2026-12-30 대표)
     id: "main",
-    waitlist: true,
     desc: "잠원동 1호점으로 PT 진행 및 1인용 근막이완 공간이 구비되어 있습니다.",
-    trialClosed: true,
-    notice: "현재 신규 예약은 불가합니다.",
     address: "서울시 서초구 신반포로33길 62 한신로얄상가 2층",
     mapQuery: "서울 서초구 신반포로33길 62",
     lat: 37.513587,
@@ -146,7 +143,6 @@ export const BRANCHES: Branch[] = [
   {
     naverStore: ["온기 근막이완"], // 스마트플레이스 업체명 (2026-12-30 대표)
     id: "priv",
-    waitlist: true,
     desc: "오로지 1인을 위한 프라이빗룸으로 가장 아늑한 지점입니다.",
     address: "서울시 서초구 신반포로33길 62 한신로얄상가 지하 1층",
     mapQuery: "서울 서초구 신반포로33길 62",
@@ -236,18 +232,6 @@ export const BRANCHES: Branch[] = [
     firstHour: 9,
     lastHour: 20,
     hours: [9, 10, 11, 12, 17, 18, 19, 20],
-  },
-  {
-    id: "cd",
-    desc: "오픈 예정입니다.",
-    name: "청담점",
-    short: "청담점",
-    beds: 2,
-    open: false,
-    trainers: [],
-    memberDbEnv: "NOTION_MEMBER_DB_CD",
-    firstHour: 10,
-    lastHour: 20,
   },
 ];
 
