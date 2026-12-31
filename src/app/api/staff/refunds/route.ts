@@ -30,6 +30,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ people }, NO);
   }
   const branches = BRANCHES.filter((b) => b.open && !b.hidden).map((b) => ({ id: b.id, name: b.short, trainers: [...new Set(b.trainers.map((t) => t.name))] }));
+  // 환불 기록·통계는 대표만 (2026-12-31): 승인 번호(REFUND_ADMIN_PIN)가 맞을 때만 내려줌
+  if (!pinOk(req.headers.get("x-refund-pin"))) return NextResponse.json({ items: [], locked: true, branches }, NO);
   return NextResponse.json({ items: await readRefunds(), branches }, NO);
 }
 
@@ -63,13 +65,19 @@ export async function PATCH(req: Request) {
   const to = (["requested", "approved", "rejected", "done"] as RefundStatus[]).find((x) => x === b.status) ?? (b.done === true ? "done" : null);
   if (!to) return NextResponse.json({ error: "상태를 확인해 주세요." }, { status: 400 });
   // 승인·반려는 대표 비밀번호(REFUND_ADMIN_PIN, 2026-12-31 Vercel 설정 완료)가 있어야 함
-  const pin = process.env.REFUND_ADMIN_PIN ?? "";
-  if ((to === "approved" || to === "rejected" || to === "requested") && pin && s(b.pin, 40) !== pin) return NextResponse.json({ error: "승인 번호가 맞지 않아요." }, { status: 403 });
+  if (!pinOk(s(b.pin, 40))) return NextResponse.json({ error: "승인 번호가 맞지 않아요." }, { status: 403 });
   const by = s(b.by, 10) || "대표"; // 처리는 대표만 (2026-12-31)
   if (to === "rejected" && !s(b.note, 200)) return NextResponse.json({ error: "반려 사유를 적어 주세요." }, { status: 400 });
   if (to === "done" && !s(b.note, 200)) return NextResponse.json({ error: "처리 내용을 적어 주세요. 예: 이체 완료, 차액 입금 확인 후 카드 취소" }, { status: 400 });
   const err = await setRefundStatus(s(b.id, 60), to, by, s(b.note, 200));
   return err ? NextResponse.json({ error: err }, { status: 400 }) : NextResponse.json({ ok: true });
+}
+
+function pinOk(got: string | null) {
+  const want = process.env.REFUND_ADMIN_PIN ?? "";
+  if (!want || !got) return false;
+  const a = Buffer.from(want), c = Buffer.from(got);
+  return a.length === c.length && crypto.timingSafeEqual(a, c);
 }
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;

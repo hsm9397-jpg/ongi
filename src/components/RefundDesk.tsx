@@ -31,9 +31,13 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const h = { "x-staff-key": staffKey, "Content-Type": "application/json" };
+  const [pin, setPin] = useState("");
+  const [pinIn, setPinIn] = useState("");
+  const [locked, setLocked] = useState(true);
+  useEffect(() => { setPin(sessionStorage.getItem("ongi-refund-pin") ?? ""); }, []);
   const load = useCallback(() => {
-    fetch("/api/staff/refunds", { headers: { "x-staff-key": staffKey } }).then((r) => r.json()).then((j) => { setItems(j.items ?? []); setBranches(j.branches ?? []); }).catch(() => setItems([]));
-  }, [staffKey]);
+    fetch("/api/staff/refunds", { headers: { "x-staff-key": staffKey, "x-refund-pin": pin } }).then((r) => r.json()).then((j) => { setItems(j.items ?? []); setBranches(j.branches ?? []); setLocked(!!j.locked); }).catch(() => setItems([]));
+  }, [staffKey, pin]);
   useEffect(load, [load]);
   const p = REFUND_PROGRAMS.find((x) => x.id === program)!;
   useEffect(() => { if (used >= p.sessions) setUsed(Math.max(0, p.sessions - 1)); }, [p.sessions, used]);
@@ -208,8 +212,19 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
           {msg && <p className="vnote">{msg}</p>}
         </div>
       )}
-      <RefundStats items={items ?? []} />
-      <RefundRecords items={items} staffKey={staffKey} reload={load} />
+      {locked ? (
+        <div className="branch visits">
+          <h3>환불 통계 · 기록 <small>대표 전용</small></h3>
+          <div className="rf-act">
+            <input type="password" value={pinIn} onChange={(e) => setPinIn(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (sessionStorage.setItem("ongi-refund-pin", pinIn), setPin(pinIn))} placeholder="승인 번호" />
+            <button className="primary" style={{ minHeight: 38 }} onClick={() => { sessionStorage.setItem("ongi-refund-pin", pinIn); setPin(pinIn); }}>열기</button>
+          </div>
+          {pin && <p className="err">승인 번호가 맞지 않아요.</p>}
+        </div>
+      ) : (<>
+        <RefundStats items={items ?? []} />
+        <RefundRecords items={items} staffKey={staffKey} pin={pin} reload={load} />
+      </>)}
     </div>
   );
 }
@@ -266,9 +281,8 @@ function RefundStats({ items }: { items: RefundRecord[] }) {
 }
 
 /** 환불 기록 + 검증 단계: 승인 대기 → 대표 승인/반려 → 처리 완료 */
-function RefundRecords({ items, staffKey, reload }: { items: RefundRecord[] | null; staffKey: string; reload: () => void }) {
+function RefundRecords({ items, staffKey, pin, reload }: { items: RefundRecord[] | null; staffKey: string; pin: string; reload: () => void }) {
   const [tab, setTab] = useState<RefundStatus | "all">("requested");
-  const [pin, setPin] = useState("");
   const [act, setAct] = useState<{ id: string; to: RefundStatus } | null>(null);
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
@@ -298,9 +312,6 @@ function RefundRecords({ items, staffKey, reload }: { items: RefundRecord[] | nu
           <li><b>대표 승인</b>: 자동 확인 항목과 회원 안내 내용을 보고 승인하거나 반려해요.</li>
           <li><b>처리</b>: 승인된 건만 이체하거나 카드 취소를 하고, 처리 내용을 적어 완료로 바꿔요.</li>
         </ol>
-      </div>
-      <div className="rf-grid">
-        <label className="field"><span>승인 번호</span><input type="password" value={pin} onChange={(e) => setPin(e.target.value)} /></label>
       </div>
       <div className="toolbar att-tools" style={{ marginTop: 10 }}>
         {(["requested", "approved", "done", "rejected"] as RefundStatus[]).map((t) => <button key={t} className="att-btn" aria-pressed={tab === t} onClick={() => setTab(t)}>{STATUS_LABEL[t]} {count(t)}</button>)}
