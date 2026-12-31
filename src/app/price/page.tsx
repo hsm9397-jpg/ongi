@@ -40,6 +40,7 @@ export default function PricePage() {
           ))}
           <MainPriceNote />
         </div>
+        <p style={{ color: "var(--terra)", fontSize: 14, margin: "10px 2px 0" }}>*본점의 근막이완 컨디셔닝은 금액이 다릅니다.</p>
         <div className="pr-note">
           <b>온기의 회원권은</b>
           <ul>{PRICES.packageNote.map((n) => <li key={n}>{n}</li>)}</ul>

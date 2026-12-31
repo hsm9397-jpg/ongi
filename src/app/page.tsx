@@ -286,6 +286,7 @@ export default function Home() {
                 <h3>{p.title}</h3>
                 <dl>{p.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
                 {p.note && <p className="small">{p.note}</p>}
+                {p.note2 && <p className="small" style={{ color: "var(--terra)", marginTop: 2 }}>{p.note2}</p>}
               </div>
             ))}
             </div>
