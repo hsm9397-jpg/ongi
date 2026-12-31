@@ -1,5 +1,6 @@
 // 환불 처리 (2026-12-31 대표): 직원 화면에서 계산·기록.
-// 환불금 = 등록 총액 − 위약금(등록 총액의 10%) − 사용 횟수 × 1회 정가(10만원). 계좌이체·카드는 부가세 10%를 더하고, 현금은 더하지 않음.
+// 환불금 = 등록 총액 − 위약금(등록 총액의 10%) − 사용 횟수 × 1회 정가. 계좌이체·카드는 부가세 포함가(1회 11만·5회 49.5만·10회 88만, 정가 11만),
+// 현금은 부가세 뺀 기존가(10만·45만·80만, 정가 10만)로 계산 (2026-12-31 대표).
 
 export const REFUND_PROGRAMS = [
   { id: "1", label: "근막이완 1회", sessions: 1, price: 100000 },
@@ -15,16 +16,19 @@ export const TRIAL_PRICE = 77000;
 export function calcRefund(programId: string, used: number, method: PayMethod, trialWith = false) {
   const p = REFUND_PROGRAMS.find((x) => x.id === programId);
   if (!p) return null;
-  const penalty = Math.round(p.price * 0.1);
-  const deduct = used * UNIT_PRICE;
-  const base = Math.max(0, p.price - penalty - deduct);
-  const vat = method === "cash" ? 0 : Math.round(base * 0.1);
+  const v = method === "cash" ? 1 : 1.1;
+  const price = Math.round(p.price * v);
+  const unit = Math.round(UNIT_PRICE * v);
+  const penalty = Math.round(price * 0.1);
+  const deduct = used * unit;
+  const base = Math.max(0, price - penalty - deduct);
+  const vat = 0;
   // 약관 3번: 전체 회차의 50% 이상 이용 시 환불 불가 (경고만 표시)
   const overHalf = used * 2 >= p.sessions;
-  const total = base + vat;
-  const paid = method === "card" ? Math.round(p.price * 1.1) + (trialWith ? TRIAL_PRICE : 0) : 0;
+  const total = base;
+  const paid = method === "card" ? price + (trialWith ? TRIAL_PRICE : 0) : 0;
   const diff = method === "card" ? Math.max(0, paid - total) : 0;
-  return { program: p.label, price: p.price, penalty, used, deduct, base, vat, total, overHalf, paid, diff, trialWith: method === "card" && trialWith };
+  return { program: p.label, price, unit, penalty, used, deduct, base, vat, total, overHalf, paid, diff, trialWith: method === "card" && trialWith };
 }
 
 export type RefundRecord = {

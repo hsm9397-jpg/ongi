@@ -42,8 +42,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   // 회원 안내 문구 (2026-12-31 대표 가이드)
   const guide = (() => {
     if (!c) return "";
-    const v = method === "cash" ? 1 : 1.1;
-    const A = Math.round(c.price * v), B = Math.round(c.penalty * v), C = Math.round(c.deduct * v);
+    const A = c.price, B = c.penalty, C = c.deduct;
     const n = (x: number) => `${x.toLocaleString("ko-KR")}원`;
     if (method === "card") return [
       `환불 금액은 등록 총액 ${n(A)}의 위약금 10%인 ${n(B)}과 사용한 횟수 만큼의 정가 차감액인 ${n(C)}${c.trialWith ? `, 체험 금액 ${n(77000)}` : ""}을 더한 ${n(c.diff)}입니다.`,
@@ -160,7 +159,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
                   <select value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">선택</option>{trainers.map((t) => <option key={t}>{t}</option>)}</select>
                 </label>
                 <label className="field"><span>등록 프로그램</span>
-                  <select value={program} onChange={(e) => setProgram(e.target.value)}>{REFUND_PROGRAMS.map((x) => <option key={x.id} value={x.id}>{x.label} ({won(x.price)})</option>)}</select>
+                  <select value={program} onChange={(e) => setProgram(e.target.value)}>{REFUND_PROGRAMS.map((x) => <option key={x.id} value={x.id}>{x.label} ({won(method === "cash" ? x.price : Math.round(x.price * 1.1))})</option>)}</select>
                 </label>
                 <label className="field"><span>사용 횟수</span>
                   <select value={used} onChange={(e) => setUsed(Number(e.target.value))}>
@@ -177,17 +176,15 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
         <div className="branch visits rf-calc">
           <h3>환불 금액</h3>
           <ul>
-            <li><span>등록 총액</span><b>{won(c.price)}</b></li>
+            <li><span>등록 총액 {method === "cash" ? "(현금: 부가세 제외)" : "(부가세 포함)"}</span><b>{won(c.price)}</b></li>
             <li><span>위약금 (등록 총액의 10%)</span><b>− {won(c.penalty)}</b></li>
-            <li><span>사용 공제 ({c.used}회 × 정가 10만원)</span><b>− {won(c.deduct)}</b></li>
-            <li><span>공제 후 금액</span><b>{won(c.base)}</b></li>
-            <li><span>{method === "cash" ? "부가세 (현금은 미포함)" : "부가세 10%"}</span><b>{method === "cash" ? "0원" : `+ ${won(c.vat)}`}</b></li>
+            <li><span>사용 공제 ({c.used}회 × 정가 {won(c.unit)})</span><b>− {won(c.deduct)}</b></li>
             <li className="rf-total"><span>최종 환불금</span><b>{won(c.total)}</b></li>
           </ul>
           {method === "card" && <>
             <p className="vnote">카드는 부분취소가 안 돼서, 차액을 먼저 입금받고 카드 결제를 전액 취소해요.</p>
             <ul>
-              <li><span>카드 결제 금액 (등록 총액 + 부가세{c.trialWith ? " + 첫 방문 7.7만" : ""})</span><b>{won(c.paid)}</b></li>
+              <li><span>카드 결제 금액 (등록 총액{c.trialWith ? " + 첫 방문 7.7만" : ""})</span><b>{won(c.paid)}</b></li>
               <li><span>최종 환불금</span><b>− {won(c.total)}</b></li>
               <li className="rf-total"><span>입금받을 차액</span><b>{won(c.diff)}</b></li>
             </ul>
