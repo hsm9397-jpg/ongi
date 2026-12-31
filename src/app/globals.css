@@ -1017,6 +1017,8 @@ details.contra-first[open] .contra-more{display:none}
 .rf-auto b{font-size:17px}
 .rf-ok{font-size:14px;color:#3f6b3a;margin:0 0 8px}
 
-.rf-trial { margin-top: 14px; padding: 14px 16px; border: 2px solid #b4673f; border-radius: 12px; background: #fbefe6; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.rf-trial b { flex: 1 1 100%; color: #8a3f1c; font-size: 15px; }
+.rf-trial { margin-top: 14px; padding: 4px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rf-trial b { flex: 1 1 100%; font-size: 15px; }
 .rf-trial .att-btn { min-width: 110px; }
+.rf-warns { margin: 12px 0 4px; display: flex; flex-direction: column; gap: 4px; }
+.rf-warns p { margin: 0; }
