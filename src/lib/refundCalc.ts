@@ -24,6 +24,7 @@ export function calcRefund(programId: string, used: number, method: PayMethod) {
 
 export type RefundRecord = {
   id: string; at: string; method: PayMethod; name: string; trainer: string; program: string; used: number;
+  branch?: string; regDate?: string; reason?: string;
   account?: string; approval?: string; approvalDate?: string; total: number; base: number; vat: number; penalty: number; deduct: number; done?: string;
 };
 

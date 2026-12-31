@@ -1009,3 +1009,5 @@ details.contra-first[open] .contra-more{display:none}
 .rf-calc li{display:flex;justify-content:space-between;gap:12px;font-size:15px}
 .rf-calc li.rf-total{border-top:1px solid rgba(140,104,73,.3);padding-top:8px;font-size:18px}
 .rf-calc li.rf-total b{color:#b4673f;font-size:22px}
+.rf-found{margin-top:12px;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:rgba(140,104,73,.06)}
+.refund textarea{padding:10px 12px;border:1px solid rgba(140,104,73,.3);border-radius:10px;font-size:15px;font-family:inherit;background:#fff}
