@@ -40,11 +40,11 @@ export async function POST(req: Request) {
   const name = s(b.name, 20), trainer = s(b.trainer, 10);
   if (!c || !name || !trainer) return NextResponse.json({ error: "회원명·담당자·프로그램을 확인해 주세요." }, { status: 400 });
   if (method === "transfer" && !s(b.account)) return NextResponse.json({ error: "계좌번호를 적어 주세요." }, { status: 400 });
-  if (method === "card" && (!s(b.approval) || !s(b.approvalDate, 10))) return NextResponse.json({ error: "승인번호와 승인날짜를 적어 주세요." }, { status: 400 });
+  if (method === "card" && (!s(b.cardType) || !s(b.approval) || !s(b.approvalDate, 10))) return NextResponse.json({ error: "카드 종류·승인번호·승인날짜를 적어 주세요." }, { status: 400 });
   const ok = await saveRefund({
     id: crypto.randomUUID(), at: new Date().toISOString(), method, name, trainer, program: c.program, used,
     ...(method === "transfer" ? { account: s(b.account, 60) } : {}),
-    ...(method === "card" ? { approval: s(b.approval, 30), approvalDate: s(b.approvalDate, 10) } : {}),
+    ...(method === "card" ? { cardType: s(b.cardType, 20), approval: s(b.approval, 30), approvalDate: s(b.approvalDate, 10) } : {}),
     total: c.total, base: c.base, vat: c.vat, penalty: c.penalty, deduct: c.deduct,
     branch: s(b.branch, 40) || undefined, regDate: s(b.regDate, 10) || undefined, reason: s(b.reason, 300) || undefined,
   });

@@ -11,6 +11,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   const [name, setName] = useState("");
   const [account, setAccount] = useState("");
   const [approval, setApproval] = useState("");
+  const [cardType, setCardType] = useState("");
   const [approvalDate, setApprovalDate] = useState("");
   const [trainer, setTrainer] = useState("");
   const [program, setProgram] = useState("10");
@@ -60,13 +61,13 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
   };
   // 회원을 고르면 가장 최근 등록으로 자동 입력 (2026-12-31 대표: 계좌·사유만 적으면 되게)
   const choose = (f: Found) => pickReg(f, f.regs[f.regs.length - 1]);
-  const ready = !!branch && !!picked && !!name.trim() && !!trainer && (method === "transfer" ? !!account.trim() : method === "card" ? !!approval.trim() && !!approvalDate : true);
+  const ready = !!branch && !!picked && !!name.trim() && !!trainer && (method === "transfer" ? !!account.trim() : method === "card" ? !!cardType.trim() && !!approval.trim() && !!approvalDate : true);
   const save = async () => {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/staff/refunds", { method: "POST", headers: h, body: JSON.stringify({ method, name, account, approval, approvalDate, trainer, program, used, branch: br?.name, regDate, reason }) }).then((x) => x.json()).catch(() => ({ error: "저장하지 못했어요." }));
+    const r = await fetch("/api/staff/refunds", { method: "POST", headers: h, body: JSON.stringify({ method, name, account, cardType, approval, approvalDate, trainer, program, used, branch: br?.name, regDate, reason }) }).then((x) => x.json()).catch(() => ({ error: "저장하지 못했어요." }));
     setBusy(false);
     if (r.error) return setMsg(r.error);
-    setMsg("저장했어요."); setName(""); setRegDate(""); setReason(""); setPicked(null); setFound(null); setEdit(false); setAccount(""); setApproval(""); setApprovalDate(""); setUsed(0); load();
+    setMsg("저장했어요."); setName(""); setRegDate(""); setReason(""); setPicked(null); setFound(null); setEdit(false); setAccount(""); setApproval(""); setCardType(""); setApprovalDate(""); setUsed(0); load();
   };
   const toggle = async (id: string, done: boolean) => {
     await fetch("/api/staff/refunds", { method: "PATCH", headers: h, body: JSON.stringify({ id, done }) }).catch(() => null);
@@ -95,6 +96,8 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
             </span>
           </label>
           {method === "transfer" && <label className="field"><span>계좌번호 (은행·예금주 포함)</span><input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="예: 우리 1002-000-000000 홍길동" /></label>}
+          {method === "card" && <label className="field"><span>카드 종류</span><input list="rf-cards" value={cardType} onChange={(e) => setCardType(e.target.value)} placeholder="예: 신한카드" />
+            <datalist id="rf-cards">{["신한카드", "삼성카드", "현대카드", "KB국민카드", "롯데카드", "하나카드", "우리카드", "BC카드", "NH농협카드", "카카오뱅크"].map((x) => <option key={x} value={x} />)}</datalist></label>}
           {method === "card" && <label className="field"><span>승인번호</span><input value={approval} onChange={(e) => setApproval(e.target.value)} /></label>}
         </div>
         {found && !picked && (
@@ -173,7 +176,7 @@ export default function RefundDesk({ staffKey }: { staffKey: string }) {
               <b>{r.done ? "✅" : "⏳"} {r.name} · {won(r.total)}</b>
               <small>{md(r.at)} · {r.branch ? `${r.branch} · ` : ""}{PAY_LABEL[r.method]} · {r.program}{r.regDate ? ` (등록 ${r.regDate.slice(2).replace(/-/g, ".")})` : ""} · 사용 {r.used}회 · 담당 {r.trainer}</small>
               {r.reason && <small>사유: {r.reason}</small>}
-              <small>{r.method === "transfer" ? `계좌: ${r.account}` : r.method === "card" ? `승인 ${r.approval} (${r.approvalDate})` : "현금 환불"}</small>
+              <small>{r.method === "transfer" ? `계좌: ${r.account}` : r.method === "card" ? `${r.cardType ? `${r.cardType} · ` : ""}승인 ${r.approval} (${r.approvalDate})` : "현금 환불"}</small>
               <button className="btn-ghost" style={{ minHeight: 34, padding: "4px 14px", alignSelf: "flex-start" }} onClick={() => toggle(r.id, !r.done)}>{r.done ? "처리 완료 취소" : "처리 완료로 표시"}</button>
             </li>
           ))}
