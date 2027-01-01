@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.5
+// @version      0.6
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -35,11 +35,11 @@
     return k;
   }
 
-  function fetchPlan(date, days) {
+  function fetchPlan(date, days, product) {
     return new Promise((res, rej) => {
       GM_xmlhttpRequest({
         method: "GET",
-        url: `${API}?key=${encodeURIComponent(getKey())}&biz=${biz}&date=${date}&days=${days}`,
+        url: `${API}?key=${encodeURIComponent(getKey())}&biz=${biz}&date=${date}&days=${days}&product=${encodeURIComponent(product || "")}`,
         onload: (r) => {
           try {
             const j = JSON.parse(r.responseText);
@@ -97,10 +97,14 @@
     throw new Error(`${date}로 넘기지 못했어요`);
   }
 
-  function productHeader() {
-    const c = [...document.querySelectorAll("body *")].filter((e) => !box.contains(e) && PRODUCT.test(e.textContent || "") && [...e.children].every((k) => !PRODUCT.test(k.textContent || "")));
-    return c[0] || null;
+  /** 첫 방문 상품 칸 제목들 (선릉처럼 여러 개일 수 있음), 왼쪽부터 */
+  function productHeaders() {
+    return [...document.querySelectorAll("body *")]
+      .filter((e) => !box.contains(e) && PRODUCT.test(e.textContent || "") && [...e.children].every((k) => !PRODUCT.test(k.textContent || "")) && e.getBoundingClientRect().width > 0)
+      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
   }
+  const productNames = () => [...new Set(productHeaders().map((h) => h.textContent.trim()))];
+  const headerOf = (name) => productHeaders().find((h) => h.textContent.trim() === name);
 
   const timeLabels = () => leaves().filter((e) => /^\d{2}:\d{2}$/.test((e.textContent || "").trim())).map((e) => ({ time: e.textContent.trim(), el: e }));
 
@@ -144,29 +148,29 @@
     return `${el.tagName.toLowerCase()}${el.getAttribute("role") ? "[role=" + el.getAttribute("role") + "]" : ""}${typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : ""} ${Math.round(r.width)}x${Math.round(r.height)}`;
   }
 
-  async function switchFor(label) {
+  async function switchFor(label, product) {
     // 클릭 뒤 화면이 다시 그려지면 예전 요소는 사라지므로 시간 글자로 다시 찾는다
     if (!label.el.isConnected) label = timeLabels().find((x) => x.time === label.time) || label;
     label.el.scrollIntoView({ block: "center" });
     await sleep(80);
-    const h = productHeader();
-    if (!h) throw new Error('"첫 방문" 상품 칸을 찾지 못했어요');
+    const h = headerOf(product);
+    if (!h) throw new Error(`"${product}" 상품 칸을 찾지 못했어요`);
     const t = label.el.getBoundingClientRect(), hr = h.getBoundingClientRect(), y = t.top + t.height / 2;
     for (const dx of [36, 28, 44, 20, 52]) { const s = switchAt(hr.left + dx, y); if (s) return s; }
     return null;
   }
 
-  async function readRows() {
+  async function readRows(product) {
     const rows = [];
-    for (const lab of timeLabels()) rows.push({ time: lab.time, lab, sw: await switchFor(lab) });
+    for (const lab of timeLabels()) rows.push({ time: lab.time, lab, sw: await switchFor(lab, product) });
     return rows;
   }
 
   /** 지금 화면(그 날짜)을 want(time→open)에 맞춘다 */
-  async function syncShown(want, dryRun) {
-    let rows = await readRows();
+  async function syncShown(want, dryRun, product) {
+    let rows = await readRows(product);
     // 화면이 늦게 그려질 수 있어 조금 기다렸다 한 번 더
-    if (!rows.some((r) => r.sw)) { await sleep(2500); rows = await readRows(); }
+    if (!rows.some((r) => r.sw)) { await sleep(2500); rows = await readRows(product); }
     // 스위치가 하나도 없는 날(지난 시간만 남은 오늘, 휴무일 등)은 건너뜀
     if (!rows.some((r) => r.sw)) return { changed: [], fails: [], lines: ["이 날짜는 켜고 끌 스위치가 없어요 (지난 시간·휴무일). 건너뜁니다."], none: true };
     const changed = [], fails = [], lines = [];
@@ -182,7 +186,7 @@
       await sleep(800);
       const ok = [...document.querySelectorAll("button")].find((b) => /^(확인|적용|저장)$/.test((b.textContent || "").trim()) && !box.contains(b) && b.getBoundingClientRect().width > 0);
       if (ok) { ok.click(); await sleep(800); }
-      const again = await switchFor(r.lab);
+      const again = await switchFor(r.lab, product);
       if (!again || isOn(again) !== target) fails.push(r.time);
     }
     lines.push("", "진단: " + desc((rows.find((r) => r.sw) || {}).sw));
@@ -211,7 +215,9 @@
   const applied = () => GM_getValue(K("applied"), {}); // date → { "09:00": true, … } 마지막으로 맞춘 계획
   const saveApplied = (date, plan) => { const a = applied(); a[date] = plan; for (const d of Object.keys(a)) if (d < kstToday()) delete a[d]; GM_setValue(K("applied"), a); };
   const planObj = (slots) => Object.fromEntries((slots || []).map((s) => [s.time, s.open]));
-  const same = (a, b) => !!a && !!b && JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+  const plansObj = (plans) => Object.fromEntries(Object.entries(plans).map(([n, sl]) => [n, planObj(sl)]));
+  const norm = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, typeof o[k] === "object" ? norm(o[k]) : o[k]]));
+  const same = (a, b) => !!a && !!b && norm(a) === norm(b);
 
   async function preview() {
     if (busy) return;
@@ -219,14 +225,23 @@
     try {
       const date = shownDate();
       if (!date) throw new Error("화면의 날짜를 읽지 못했어요");
+      const names = productNames();
+      if (!names.length) throw new Error('"첫 방문" 상품 칸을 찾지 못했어요');
       out.textContent = `${date} 캘린더 읽는 중…`;
-      const j = await fetchPlan(date, 1);
-      const slots = j.dates[date] || [];
-      const r = await syncShown(new Map(slots.map((s) => [s.time, s.open])), true);
-      out.textContent = [`${j.branch} · ${date}`, ...r.lines, "", r.changed.length ? `바꿀 곳 ${r.changed.length}개 (✱). 맞으면 [적용]` : "이미 캘린더와 같아요"].join("\n");
-      pending = { date, slots };
-      $("#ongi-apply").disabled = !r.changed.length;
-      if (!r.changed.length) saveApplied(date, planObj(slots));
+      const lines = [], plans = {};
+      let total = 0;
+      for (const name of names) {
+        const j = await fetchPlan(date, 1, name);
+        const slots = j.dates[date] || [];
+        plans[name] = slots;
+        const r = await syncShown(new Map(slots.map((x) => [x.time, x.open])), true, name);
+        total += r.changed.length;
+        lines.push(`[${name}] ${j.branch} · ${(j.trainers || []).join("·")}`, ...r.lines, "");
+      }
+      out.textContent = [date, ...lines, total ? `바꿀 곳 ${total}개 (✱). 맞으면 [적용]` : "이미 캘린더와 같아요"].join("\n");
+      pending = { date, plans };
+      $("#ongi-apply").disabled = !total;
+      if (!total) saveApplied(date, plansObj(plans));
     } catch (e) { out.textContent = "⚠ " + e.message; }
     busy = false;
   }
@@ -236,14 +251,18 @@
     busy = true; $("#ongi-apply").disabled = true;
     try {
       if (shownDate() !== pending.date) await goTo(pending.date);
-      const r = await syncShown(new Map(pending.slots.map((s) => [s.time, s.open])), false);
-      if (!r.fails.length) saveApplied(pending.date, planObj(pending.slots));
-      out.textContent += r.fails.length ? `\n\n⚠ 안 바뀐 시간: ${r.fails.join(", ")}` : `\n\n적용했어요 (${r.changed.length}곳).`;
+      let changed = 0; const fails = [];
+      for (const [name, slots] of Object.entries(pending.plans)) {
+        const r = await syncShown(new Map(slots.map((x) => [x.time, x.open])), false, name);
+        changed += r.changed.length; fails.push(...r.fails.map((t) => `${t}(${name.slice(0, 12)})`));
+      }
+      if (!fails.length) saveApplied(pending.date, plansObj(pending.plans));
+      out.textContent += fails.length ? `\n\n⚠ 안 바뀐 시간: ${fails.join(", ")}` : `\n\n적용했어요 (${changed}곳).`;
     } catch (e) { out.textContent += "\n⚠ " + e.message; }
     busy = false;
   }
 
-  /** 자동/전체: 계획을 한 번에 받아 바뀐 날짜만(full이면 전부) 네이버 화면을 넘기며 맞춘다 */
+  /** 자동/전체: 상품별 계획을 한 번에 받아 바뀐 날짜만(full이면 전부) 네이버 화면을 넘기며 맞춘다 */
   async function tick(full) {
     if (busy) return;
     busy = true;
@@ -251,16 +270,28 @@
     try {
       const today = kstToday(), n = days();
       status.textContent = `${hm()} 캘린더 확인 중…`;
-      const j = await fetchPlan(today, n);
+      const names = productNames();
+      if (!names.length) throw new Error('"첫 방문" 상품 칸을 찾지 못했어요');
+      const byProduct = {};
+      for (const name of names) byProduct[name] = (await fetchPlan(today, n, name)).dates;
+      const dates = Object.keys(byProduct[names[0]]).sort();
+      const planFor = (d) => Object.fromEntries(names.map((nm) => [nm, byProduct[nm][d] || []]));
       const done = applied();
-      const todo = Object.keys(j.dates).sort().filter((d) => full || !same(done[d], planObj(j.dates[d])));
+      const todo = dates.filter((d) => full || !same(done[d], plansObj(planFor(d))));
       const log = [];
       for (const [i, d] of todo.entries()) {
         status.textContent = `${hm()} ${d} 맞추는 중… (${i + 1}/${todo.length})`;
         await goTo(d);
-        const r = await syncShown(new Map(j.dates[d].map((s) => [s.time, s.open])), false);
-        if (!r.fails.length) saveApplied(d, planObj(j.dates[d]));
-        log.push(r.none ? `${d.slice(5)} 스위치 없음 (건너뜀)` : `${d.slice(5)} ${r.changed.length ? r.changed.join(" ") + " 바꿈" : "그대로"}${r.fails.length ? " ⚠ " + r.fails.join(" ") + " 실패" : ""}`);
+        const parts = [], fails = [];
+        let none = true;
+        for (const nm of names) {
+          const r = await syncShown(new Map(planFor(d)[nm].map((x) => [x.time, x.open])), false, nm);
+          if (!r.none) none = false;
+          if (r.changed.length) parts.push(`${names.length > 1 ? (((nm.match(/\((.*)\)/) || [])[1]) || "일반").slice(0, 6) + " " : ""}${r.changed.join(" ")}`);
+          fails.push(...r.fails);
+        }
+        if (!fails.length) saveApplied(d, plansObj(planFor(d)));
+        log.push(none ? `${d.slice(5)} 스위치 없음 (건너뜀)` : `${d.slice(5)} ${parts.length ? parts.join(" / ") + " 바꿈" : "그대로"}${fails.length ? " ⚠ " + fails.join(" ") + " 실패" : ""}`);
       }
       if (full) GM_setValue(K("fullDay"), today);
       if (start && todo.length && shownDate() !== start) await goTo(start).catch(() => null);

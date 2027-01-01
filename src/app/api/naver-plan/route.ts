@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { BRANCHES } from "@/config/branches";
+import { BRANCHES, Branch, Trainer } from "@/config/branches";
 import { getAvailability } from "@/lib/availability";
 import { naverHookKey } from "@/lib/naver";
 import { addDays, todayKst } from "@/lib/time";
@@ -13,6 +13,16 @@ export const dynamic = "force-dynamic";
 const CORS = { "Access-Control-Allow-Origin": "https://partner.booking.naver.com", "Cache-Control": "no-store" };
 
 const bizOf = (url?: string) => url?.match(/bizes\/(\d+)/)?.[1];
+// 간편예약관리 업체 번호가 홈페이지 첫 방문 링크와 다른 지점 (선릉: 예전 업체 1759220에서 관리, 2027-01-01 대표 캡처)
+const EXTRA_BIZ: Record<string, string> = { "1759220": "sl" };
+
+/** 상품별로 볼 선생님 (네이버 자동 등록 poolFor와 같은 규칙) */
+function poolOf(branch: Branch, product: string): Trainer[] {
+  const by = (ids: string[]) => ids.map((id) => branch.trainers.find((t) => t.id === id)).filter((t): t is Trainer => !!t);
+  if (branch.id === "sl") return /여자|여성/.test(product) ? by(["ljm"]) : by(["hjs", "shj"]);
+  if (/남성|남자/.test(product)) return branch.trainers.filter((t) => !t.femaleOnly);
+  return branch.trainers;
+}
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
@@ -21,18 +31,24 @@ export async function GET(req: Request) {
   if (!want || want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got)))
     return NextResponse.json({ error: "key" }, { status: 401, headers: CORS });
   const biz = q.get("biz") ?? "";
-  const branch = BRANCHES.find((b) => bizOf(b.naverTrial) === biz && b.only !== "pt");
+  const branch = BRANCHES.find((b) => (bizOf(b.naverTrial) === biz || EXTRA_BIZ[biz] === b.id) && b.only !== "pt");
   if (!branch) return NextResponse.json({ error: "이 업체 번호의 지점을 찾지 못했어요", biz }, { status: 404, headers: CORS });
   const today = todayKst();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(q.get("date") ?? "") ? q.get("date")! : today;
   const days = Math.min(Math.max(Number(q.get("days") ?? 1) || 1, 1), 31);
   const span = Math.round((Date.parse(addDays(date, days)) - Date.parse(today)) / 86_400_000);
   if (date < today || span > 45) return NextResponse.json({ error: "오늘부터 45일 안의 날짜만 볼 수 있어요" }, { status: 400, headers: CORS });
-  const all = await getAvailability(branch, undefined, new Date(), span, -1);
-  const out: Record<string, { hour: number; time: string; open: boolean }[]> = {};
+  const product = (q.get("product") ?? "").slice(0, 60);
+  const pool = poolOf(branch, product);
+  const now = new Date();
+  // 선생님별 빈자리 → 한 명이라도 비면 open, free = 빈 선생님 수 (네이버 정원과 비교용)
+  const per = await Promise.all(pool.map((t) => getAvailability(branch, t.id, now, span, -1)));
+  const out: Record<string, { hour: number; time: string; open: boolean; free: number }[]> = {};
   for (let i = 0; i < days; i++) {
     const d = addDays(date, i);
-    out[d] = (all[d] ?? []).map((s) => ({ hour: s.hour, time: `${String(Math.floor(s.hour)).padStart(2, "0")}:${s.hour % 1 ? "30" : "00"}`, open: s.available }));
+    const hours = new Map<number, number>();
+    for (const a of per) for (const s of a[d] ?? []) hours.set(s.hour, (hours.get(s.hour) ?? 0) + (s.available ? 1 : 0));
+    out[d] = [...hours.entries()].sort((a, b) => a[0] - b[0]).map(([h, free]) => ({ hour: h, time: `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`, open: free > 0, free }));
   }
-  return NextResponse.json({ branch: branch.short, biz, dates: out }, { headers: CORS });
+  return NextResponse.json({ branch: branch.short, biz, product, trainers: pool.map((t) => t.name), dates: out }, { headers: CORS });
 }
