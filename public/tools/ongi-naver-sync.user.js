@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.4
+// @version      0.5
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -164,8 +164,11 @@
 
   /** 지금 화면(그 날짜)을 want(time→open)에 맞춘다 */
   async function syncShown(want, dryRun) {
-    const rows = await readRows();
-    if (!rows.some((r) => r.sw)) throw new Error("스위치를 찾지 못했어요. 화면 캡처를 온기 담당에게 보내 주세요.");
+    let rows = await readRows();
+    // 화면이 늦게 그려질 수 있어 조금 기다렸다 한 번 더
+    if (!rows.some((r) => r.sw)) { await sleep(2500); rows = await readRows(); }
+    // 스위치가 하나도 없는 날(지난 시간만 남은 오늘, 휴무일 등)은 건너뜀
+    if (!rows.some((r) => r.sw)) return { changed: [], fails: [], lines: ["이 날짜는 켜고 끌 스위치가 없어요 (지난 시간·휴무일). 건너뜁니다."], none: true };
     const changed = [], fails = [], lines = [];
     for (const r of rows) {
       if (!r.sw) { lines.push(`${r.time}  (스위치 없음)`); continue; }
@@ -257,13 +260,16 @@
         await goTo(d);
         const r = await syncShown(new Map(j.dates[d].map((s) => [s.time, s.open])), false);
         if (!r.fails.length) saveApplied(d, planObj(j.dates[d]));
-        log.push(`${d.slice(5)} ${r.changed.length ? r.changed.join(" ") + " 바꿈" : "그대로"}${r.fails.length ? " ⚠ " + r.fails.join(" ") + " 실패" : ""}`);
+        log.push(r.none ? `${d.slice(5)} 스위치 없음 (건너뜀)` : `${d.slice(5)} ${r.changed.length ? r.changed.join(" ") + " 바꿈" : "그대로"}${r.fails.length ? " ⚠ " + r.fails.join(" ") + " 실패" : ""}`);
       }
       if (full) GM_setValue(K("fullDay"), today);
       if (start && todo.length && shownDate() !== start) await goTo(start).catch(() => null);
       if (log.length) out.textContent = log.join("\n");
       status.textContent = `${hm()} ${todo.length ? `${todo.length}일 맞춤` : "바뀐 것 없음"}${$("#ongi-auto").checked ? ` · 다음 확인 ${EVERY_MIN}분 뒤` : ""}`;
-    } catch (e) { status.textContent = `${hm()} ⚠ ${e.message}`; }
+    } catch (e) {
+      status.textContent = `${hm()} ⚠ ${e.message}`;
+      if (start && shownDate() !== start) await goTo(start).catch(() => null);
+    }
     busy = false;
   }
 
