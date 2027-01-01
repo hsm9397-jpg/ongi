@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.1
+// @version      0.2
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 먼저 미리보기, 확인 후 적용.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -89,12 +89,14 @@
     if (!h) throw new Error('"첫 방문" 상품 칸을 찾지 못했어요');
     const hr = h.getBoundingClientRect();
     // 칸 너비: 제목 기준 좌우로 넓게 (다음 칸 제목 전까지)
-    const colL = hr.left - 40, colR = hr.right + 200;
+    // 칸 범위: 제목 왼쪽 ~ 제목 왼쪽+280px (옆 상품 칸 스위치가 섞이지 않게), 같은 줄에서 제목 왼쪽에 가장 가까운 스위치
+    const colL = hr.left - 60, colR = hr.left + 280;
     const sw = switches();
     return timeLabels().map(({ time, el }) => {
       const t = center(el);
-      const s = sw.find((x) => { const c = center(x); return Math.abs(c.y - t.y) < t.r.height + 20 && c.x > colL && c.x < colR; });
-      return { time, sw: s || null };
+      const same = sw.filter((x) => { const c = center(x); return Math.abs(c.y - t.y) < Math.max(t.r.height, 30) && c.x > colL && c.x < colR; });
+      same.sort((a, b) => Math.abs(center(a).x - hr.left) - Math.abs(center(b).x - hr.left));
+      return { time, sw: same[0] || null };
     });
   }
 
