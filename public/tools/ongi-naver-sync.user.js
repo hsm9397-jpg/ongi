@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.8
+// @version      0.9
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -215,7 +215,8 @@
   box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99999;background:#fff;border:2px solid #8c6849;border-radius:12px;padding:12px;width:310px;font:14px/1.5 sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.2)";
   box.innerHTML = `<b style="color:#8c6849">온기 캘린더 맞추기</b>
     <div style="margin:6px 0"><label><input type="checkbox" id="ongi-auto"> 자동 (${EVERY_MIN}분마다, 바뀐 날짜만)</label><br>
-    오늘부터 <input id="ongi-days" type="number" min="1" max="${MAX_DAYS}" style="width:48px"> 일</div>
+    오늘부터 <input id="ongi-days" type="number" min="1" max="${MAX_DAYS}" style="width:48px"> 일<br>
+    <label><input type="checkbox" id="ongi-rot"> 이 창 하나로 모든 지점 돌기</label></div>
     <div id="ongi-status" style="color:#8c6849;font-size:13px"></div>
     <div id="ongi-out" style="max-height:300px;overflow:auto;margin:8px 0;white-space:pre-line;font-size:13px"></div>
     <button id="ongi-prev">이 날짜 미리보기</button> <button id="ongi-apply" disabled>적용</button> <button id="ongi-all">전체 맞추기</button>`;
@@ -226,7 +227,31 @@
   $("#ongi-days").value = GM_getValue(K("days"), 14);
   $("#ongi-auto").checked = GM_getValue(K("auto"), false);
   $("#ongi-days").onchange = () => GM_setValue(K("days"), days());
-  $("#ongi-auto").onchange = () => { GM_setValue(K("auto"), $("#ongi-auto").checked); if ($("#ongi-auto").checked) tick(false); else status.textContent = "자동 꺼짐"; };
+  $("#ongi-auto").onchange = () => { GM_setValue(K("auto"), $("#ongi-auto").checked); if ($("#ongi-auto").checked) GM_setValue("bizList", [...new Set([...GM_getValue("bizList", []), biz])]); if ($("#ongi-auto").checked) tick(false); else status.textContent = "자동 꺼짐"; };
+
+  // ---------- 한 창으로 지점 돌기 (Chrome은 안 보이는 탭을 재워서, 보이는 창 하나가 지점을 차례로 넘어감) ----------
+  // 자동이 켜진 지점 목록(bizList)을 순서대로 방문: 지점 하나 맞추면 바로 다음 지점 주소로, 한 바퀴 끝나면 5분 채우고 처음으로
+  const bizList = () => GM_getValue("bizList", []);
+  const rotOn = () => GM_getValue("rotate", false);
+  const remember = () => { const l = bizList(); if (!l.includes(biz)) { l.push(biz); GM_setValue("bizList", l); } };
+  $("#ongi-rot").checked = rotOn();
+  $("#ongi-rot").onchange = () => {
+    GM_setValue("rotate", $("#ongi-rot").checked);
+    if ($("#ongi-rot").checked) { $("#ongi-auto").checked = true; GM_setValue(K("auto"), true); remember(); if (!busy) tick(false); }
+    else status.textContent = "지점 돌기 꺼짐";
+  };
+  let rotTimer = null;
+  function rotateNext() {
+    if (!rotOn() || !$("#ongi-auto").checked) return;
+    const list = bizList().filter((b) => b === biz || GM_getValue(`auto:${b}`, false));
+    if (list.length < 2) return; // 지점이 하나뿐이면 그냥 이 창에서 5분마다
+    const i = list.indexOf(biz), next = list[(i + 1) % list.length];
+    const last = i === list.length - 1;
+    const wait = last ? Math.max(0, GM_getValue("cycleAt", 0) - Date.now()) : 1500;
+    status.textContent += last ? ` · ${Math.ceil(wait / 60e3)}분 뒤 첫 지점부터 다시` : " · 다음 지점으로 이동";
+    clearTimeout(rotTimer);
+    rotTimer = setTimeout(() => { if (!busy && rotOn()) location.href = location.href.replace(/bizes\/\d+/, `bizes/${next}`); }, wait);
+  }
 
   let busy = false, pending = null;
   const applied = () => GM_getValue(K("applied"), {}); // date → { "09:00": true, … } 마지막으로 맞춘 계획
@@ -291,6 +316,7 @@
     if (busy) return;
     busy = true;
     const start = shownDate();
+    if (rotOn()) { const l = bizList().filter((b) => b === biz || GM_getValue(`auto:${b}`, false)); if (l[0] === biz) GM_setValue("cycleAt", Date.now() + EVERY_MIN * 60e3); }
     try {
       const today = kstToday(), n = days();
       status.textContent = `${hm()} 캘린더 확인 중…`;
@@ -328,6 +354,7 @@
       if (start && shownDate() !== start) await goTo(start).catch(() => null);
     }
     busy = false;
+    rotateNext();
   }
 
   $("#ongi-prev").onclick = preview;
@@ -337,9 +364,11 @@
   // 자동: 5분마다 바뀐 날짜만. 새벽 FULL_HOUR시 이후 그날 첫 확인은 전체 점검(직원이 손으로 바꾼 것까지)
   setInterval(() => {
     if (!$("#ongi-auto").checked) return;
+    if (rotOn() && bizList().filter((b) => b === biz || GM_getValue(`auto:${b}`, false)).length > 1) return; // 지점 돌기 중엔 이동이 대신함
     tick(kstHour() >= FULL_HOUR && GM_getValue(K("fullDay"), "") !== kstToday());
   }, EVERY_MIN * 60e3);
   // 로그인 유지: 자동이 켜져 있으면 6시간마다 새로고침
   setTimeout(() => { if ($("#ongi-auto").checked && !busy) location.reload(); }, 6 * 3600e3);
+  if ($("#ongi-auto").checked) remember();
   if ($("#ongi-auto").checked) { status.textContent = "자동 켜짐 · 곧 확인합니다"; setTimeout(() => tick(false), 4000); }
 })();
