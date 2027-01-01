@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.6
+// @version      0.7
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -160,6 +160,21 @@
     return null;
   }
 
+  /** 그 줄, 그 상품 칸의 "예약수/정원" 글자가 꽉 찼는지 */
+  function isFull(r, product) {
+    const h = headerOf(product);
+    if (!h || !r.lab.el.isConnected) return false;
+    const hr = h.getBoundingClientRect(), t = r.lab.el.getBoundingClientRect(), y = t.top + t.height / 2;
+    const cnt = leaves().find((e) => {
+      const m = (e.textContent || "").trim().match(/^(\d+)\/(\d+)$/);
+      if (!m) return false;
+      const b = e.getBoundingClientRect();
+      return Math.abs(b.top + b.height / 2 - y) < 30 && b.left > hr.left - 20 && b.left < hr.left + 320;
+    });
+    const m = cnt && cnt.textContent.trim().match(/^(\d+)\/(\d+)$/);
+    return !!m && +m[2] > 0 && +m[1] >= +m[2];
+  }
+
   async function readRows(product) {
     const rows = [];
     for (const lab of timeLabels()) rows.push({ time: lab.time, lab, sw: await switchFor(lab, product) });
@@ -180,6 +195,8 @@
       const now = isOn(r.sw);
       lines.push(`${r.time}  ${now ? "켜짐" : "꺼짐"} → ${target ? "켜기" : "끄기"}${now === target ? " (그대로)" : " ✱"}`);
       if (now === target) continue;
+      // 이미 정원이 다 찬 시간(예: 1/1)은 끄지 않고 둔다 (예약이 있는 칸을 건드리지 않기 위해, 어차피 더 안 받음)
+      if (!target && isFull(r, product)) { lines[lines.length - 1] = `${r.time}  켜짐 (정원 참, 그대로)`; continue; }
       changed.push(r.time);
       if (dryRun) continue;
       r.sw.click();
