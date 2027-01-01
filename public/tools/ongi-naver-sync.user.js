@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.3
-// @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 먼저 미리보기, 확인 후 적용.
+// @version      0.4
+// @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
@@ -14,9 +14,17 @@
   "use strict";
   const API = "https://www.xn--ok0bn86b.com/api/naver-plan";
   const PRODUCT = /첫\s*방문/; // 맞출 상품 칸 제목
+  const EVERY_MIN = 5; // 자동 간격
+  const FULL_HOUR = 4; // 매일 이 시각(한국시간) 이후 첫 확인은 전체 점검
+  const MAX_DAYS = 30;
 
+  const biz = (location.pathname.match(/bizes\/(\d+)/) || [])[1];
+  const K = (k) => `${k}:${biz}`;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
+  const kst = () => new Date(Date.now() + 9 * 3600e3);
+  const kstToday = () => kst().toISOString().slice(0, 10);
+  const kstHour = () => kst().getUTCHours();
+  const hm = () => kst().toISOString().slice(11, 16);
 
   function getKey() {
     let k = GM_getValue("ongiKey", "");
@@ -27,15 +35,15 @@
     return k;
   }
 
-  function fetchPlan(biz, date) {
+  function fetchPlan(date, days) {
     return new Promise((res, rej) => {
       GM_xmlhttpRequest({
         method: "GET",
-        url: `${API}?key=${encodeURIComponent(getKey())}&biz=${biz}&date=${date}`,
+        url: `${API}?key=${encodeURIComponent(getKey())}&biz=${biz}&date=${date}&days=${days}`,
         onload: (r) => {
           try {
             const j = JSON.parse(r.responseText);
-            if (r.status === 401) { GM_setValue("ongiKey", ""); return rej(new Error("key가 틀렸어요. 다시 눌러서 key를 새로 넣어 주세요.")); }
+            if (r.status === 401) { GM_setValue("ongiKey", ""); return rej(new Error("key가 틀렸어요. 미리보기를 눌러 key를 새로 넣어 주세요.")); }
             if (r.status !== 200) return rej(new Error(j.error || `오류 ${r.status}`));
             res(j);
           } catch (e) { rej(e); }
@@ -45,32 +53,60 @@
     });
   }
 
-  /** 화면 위쪽 날짜 "27. 1. 4. 월" → 2027-01-04 */
-  function shownDate() {
-    const els = [...document.querySelectorAll("body *")].filter((e) => e.children.length === 0);
-    for (const e of els) {
+  const leaves = () => [...document.querySelectorAll("body *")].filter((e) => e.children.length === 0 && !box.contains(e));
+
+  /** 화면 위쪽 날짜 "27. 1. 4. 월" → { date: 2027-01-04, el } */
+  function shownDateEl() {
+    for (const e of leaves()) {
       const m = (e.textContent || "").trim().match(/^(\d{2,4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*[월화수목금토일]?$/);
-      if (m) { const y = m[1].length === 2 ? "20" + m[1] : m[1]; return `${y}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`; }
+      if (m) { const y = m[1].length === 2 ? "20" + m[1] : m[1]; return { date: `${y}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`, el: e }; }
     }
     return null;
   }
+  const shownDate = () => (shownDateEl() || {}).date || null;
 
-  /** 상품 칸 제목 요소 (가장 작은 요소) */
+  /** 날짜 옆 < > 버튼: 날짜 글자와 같은 줄에서 왼쪽/오른쪽으로 가장 가까운 클릭 요소 */
+  function arrows() {
+    const d = shownDateEl();
+    if (!d) return {};
+    const r = d.el.getBoundingClientRect(), cy = r.top + r.height / 2;
+    const cands = [...document.querySelectorAll('button, a, [role="button"]')].filter((b) => {
+      if (box.contains(b)) return false;
+      const br = b.getBoundingClientRect();
+      return br.width > 0 && br.width < 80 && Math.abs(br.top + br.height / 2 - cy) < 30 && !/\d/.test((b.textContent || "").trim());
+    });
+    const prev = cands.filter((b) => b.getBoundingClientRect().right <= r.left + 2).sort((a, b) => b.getBoundingClientRect().left - a.getBoundingClientRect().left)[0];
+    const next = cands.filter((b) => b.getBoundingClientRect().left >= r.right - 2).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)[0];
+    return { prev, next };
+  }
+
+  /** 네이버 화면을 그 날짜로 옮긴다 */
+  async function goTo(date) {
+    for (let guard = 0; guard < 80; guard++) {
+      const cur = shownDate();
+      if (!cur) throw new Error("화면의 날짜를 읽지 못했어요");
+      if (cur === date) { await sleep(700); return; }
+      const a = arrows();
+      const btn = cur < date ? a.next : a.prev;
+      if (!btn) throw new Error("날짜 넘기기 버튼을 찾지 못했어요");
+      btn.scrollIntoView({ block: "center" });
+      btn.click();
+      for (let w = 0; w < 30 && shownDate() === cur; w++) await sleep(150);
+      await sleep(400);
+    }
+    throw new Error(`${date}로 넘기지 못했어요`);
+  }
+
   function productHeader() {
-    const c = [...document.querySelectorAll("body *")].filter((e) => PRODUCT.test(e.textContent || "") && [...e.children].every((k) => !PRODUCT.test(k.textContent || "")));
+    const c = [...document.querySelectorAll("body *")].filter((e) => !box.contains(e) && PRODUCT.test(e.textContent || "") && [...e.children].every((k) => !PRODUCT.test(k.textContent || "")));
     return c[0] || null;
   }
 
-  /** 시간 줄 "08:00" 요소들 */
-  function timeLabels() {
-    return [...document.querySelectorAll("body *")]
-      .filter((e) => e.children.length === 0 && /^\d{2}:\d{2}$/.test((e.textContent || "").trim()))
-      .map((e) => ({ time: e.textContent.trim(), el: e }));
-  }
+  const timeLabels = () => leaves().filter((e) => /^\d{2}:\d{2}$/.test((e.textContent || "").trim())).map((e) => ({ time: e.textContent.trim(), el: e }));
 
-  /** 스위치 요소 찾기: 그 점의 요소에서 위로 올라가며 스위치처럼 생긴 것 (role=switch·checkbox·aria-checked·폭 40~90 높이 18~45 둥근 것) */
+  /** 그 점의 요소에서 위로 올라가며 스위치처럼 생긴 것 */
   function switchAt(x, y) {
-    let el = document.elementFromPoint(x, y);
+    const el = document.elementFromPoint(x, y);
     if (!el || box.contains(el)) return null;
     for (let i = 0, e = el; e && i < 6; i++, e = e.parentElement) {
       if (e.matches('[role="switch"], input[type="checkbox"], [aria-checked], [aria-pressed]')) return e;
@@ -86,8 +122,7 @@
 
   const rgb = (c) => (c.match(/\d+(\.\d+)?/g) || []).map(Number);
   function greenIn(el) {
-    const all = [el, ...el.querySelectorAll("*")];
-    for (const e of all) {
+    for (const e of [el, ...el.querySelectorAll("*")]) {
       const cs = getComputedStyle(e);
       for (const c of [cs.backgroundColor, cs.borderColor]) {
         const [r, g, b, a = 1] = rgb(c);
@@ -96,90 +131,152 @@
     }
     return false;
   }
-
   function isOn(el) {
     const inp = el.matches("input") ? el : el.querySelector('input[type="checkbox"]');
     if (inp) return inp.checked;
     const a = el.getAttribute("aria-checked") ?? el.getAttribute("aria-pressed");
     if (a != null) return a === "true";
-    return greenIn(el); // 네이버 켜짐 = 초록
+    return greenIn(el);
   }
-
   function desc(el) {
     if (!el) return "없음";
-    return `${el.tagName.toLowerCase()}${el.getAttribute("role") ? "[role=" + el.getAttribute("role") + "]" : ""}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : ""} ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`;
+    const r = el.getBoundingClientRect();
+    return `${el.tagName.toLowerCase()}${el.getAttribute("role") ? "[role=" + el.getAttribute("role") + "]" : ""}${typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : ""} ${Math.round(r.width)}x${Math.round(r.height)}`;
   }
 
-  /** 줄마다: 시간 글자를 화면 가운데로 스크롤 → 그 높이 · 첫 방문 칸 스위치 위치(칸 제목 왼쪽 + 36px)의 요소 */
-  async function rows() {
+  async function switchFor(label) {
+    // 클릭 뒤 화면이 다시 그려지면 예전 요소는 사라지므로 시간 글자로 다시 찾는다
+    if (!label.el.isConnected) label = timeLabels().find((x) => x.time === label.time) || label;
+    label.el.scrollIntoView({ block: "center" });
+    await sleep(80);
     const h = productHeader();
     if (!h) throw new Error('"첫 방문" 상품 칸을 찾지 못했어요');
-    const list = [];
-    for (const { time, el } of timeLabels()) {
-      el.scrollIntoView({ block: "center" });
-      await sleep(60);
-      const t = el.getBoundingClientRect(), hr = h.getBoundingClientRect();
-      const y = t.top + t.height / 2;
-      let sw = null;
-      for (const dx of [36, 28, 44, 20, 52]) { sw = switchAt(hr.left + dx, y); if (sw) break; }
-      list.push({ time, sw, y });
-    }
-    return list;
-  }
-  const box = document.createElement("div");
-  box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99999;background:#fff;border:2px solid #8c6849;border-radius:12px;padding:12px;width:300px;font:14px/1.5 sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.2)";
-  box.innerHTML = '<b style="color:#8c6849">온기 캘린더 맞추기</b><div id="ongi-out" style="max-height:320px;overflow:auto;margin:8px 0;white-space:pre-line"></div><button id="ongi-prev">미리보기</button> <button id="ongi-apply" disabled>적용</button>';
-  document.body.appendChild(box);
-  const out = box.querySelector("#ongi-out");
-  let plan = null;
-
-  async function preview() {
-    plan = null; box.querySelector("#ongi-apply").disabled = true;
-    try {
-      const biz = location.pathname.match(/bizes\/(\d+)/)[1];
-      const date = shownDate();
-      if (!date) throw new Error("화면의 날짜를 읽지 못했어요");
-      out.textContent = `${date} 캘린더 읽는 중…`;
-      const j = await fetchPlan(biz, date);
-      const want = new Map((j.dates[date] || []).map((s) => [s.time, s.open]));
-      const list = await rows();
-      const changes = [], lines = [`${j.branch} · ${date}`];
-      for (const r of list) {
-        if (!r.sw) { lines.push(`${r.time}  (스위치 없음)`); continue; }
-        const target = want.has(r.time) ? want.get(r.time) : false; // 근무 밖 시간은 닫기
-        const now = isOn(r.sw);
-        if (now !== target) changes.push({ ...r, target });
-        lines.push(`${r.time}  ${now ? "켜짐" : "꺼짐"} → ${target ? "켜기" : "끄기"}${now === target ? " (그대로)" : " ✱"}`);
-      }
-      if (!list.some((r) => r.sw)) throw new Error("스위치를 찾지 못했어요. 화면 캡처를 온기 담당에게 보내 주세요.");
-      lines.push("", "진단: " + desc((list.find((r) => r.sw) || {}).sw), changes.length ? `바꿀 곳 ${changes.length}개 (✱). 맞으면 [적용]` : "이미 캘린더와 같아요");
-      out.textContent = lines.join("\n");
-      plan = changes;
-      box.querySelector("#ongi-apply").disabled = !changes.length;
-    } catch (e) { out.textContent = "⚠ " + e.message; }
+    const t = label.el.getBoundingClientRect(), hr = h.getBoundingClientRect(), y = t.top + t.height / 2;
+    for (const dx of [36, 28, 44, 20, 52]) { const s = switchAt(hr.left + dx, y); if (s) return s; }
+    return null;
   }
 
-  async function apply() {
-    if (!plan) return;
-    box.querySelector("#ongi-apply").disabled = true;
-    const fails = [];
-    for (const c of plan) {
-      const lab = timeLabels().find((x) => x.time === c.time);
-      if (lab) { lab.el.scrollIntoView({ block: "center" }); await sleep(150); }
-      const h = productHeader(), t = lab.el.getBoundingClientRect(), hr = h.getBoundingClientRect();
-      const sw = switchAt(hr.left + 36, t.top + t.height / 2) || c.sw;
-      if (isOn(sw) === c.target) continue;
-      sw.click();
+  async function readRows() {
+    const rows = [];
+    for (const lab of timeLabels()) rows.push({ time: lab.time, lab, sw: await switchFor(lab) });
+    return rows;
+  }
+
+  /** 지금 화면(그 날짜)을 want(time→open)에 맞춘다 */
+  async function syncShown(want, dryRun) {
+    const rows = await readRows();
+    if (!rows.some((r) => r.sw)) throw new Error("스위치를 찾지 못했어요. 화면 캡처를 온기 담당에게 보내 주세요.");
+    const changed = [], fails = [], lines = [];
+    for (const r of rows) {
+      if (!r.sw) { lines.push(`${r.time}  (스위치 없음)`); continue; }
+      const target = want.has(r.time) ? want.get(r.time) : false; // 근무 밖 시간은 닫기
+      const now = isOn(r.sw);
+      lines.push(`${r.time}  ${now ? "켜짐" : "꺼짐"} → ${target ? "켜기" : "끄기"}${now === target ? " (그대로)" : " ✱"}`);
+      if (now === target) continue;
+      changed.push(r.time);
+      if (dryRun) continue;
+      r.sw.click();
       await sleep(800);
       const ok = [...document.querySelectorAll("button")].find((b) => /^(확인|적용|저장)$/.test((b.textContent || "").trim()) && !box.contains(b) && b.getBoundingClientRect().width > 0);
       if (ok) { ok.click(); await sleep(800); }
-      if (isOn(switchAt(hr.left + 36, t.top + t.height / 2) || sw) !== c.target) fails.push(c.time);
+      const again = await switchFor(r.lab);
+      if (!again || isOn(again) !== target) fails.push(r.time);
     }
-    out.textContent += fails.length ? `\n\n⚠ 안 바뀐 시간: ${fails.join(", ")}` : "\n\n적용했어요. 다시 확인합니다…";
-    await sleep(1500);
-    if (!fails.length) await preview();
+    lines.push("", "진단: " + desc((rows.find((r) => r.sw) || {}).sw));
+    return { changed, fails, lines };
   }
 
-  box.querySelector("#ongi-prev").onclick = preview;
-  box.querySelector("#ongi-apply").onclick = apply;
+  // ---------- 상자 ----------
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99999;background:#fff;border:2px solid #8c6849;border-radius:12px;padding:12px;width:310px;font:14px/1.5 sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.2)";
+  box.innerHTML = `<b style="color:#8c6849">온기 캘린더 맞추기</b>
+    <div style="margin:6px 0"><label><input type="checkbox" id="ongi-auto"> 자동 (${EVERY_MIN}분마다, 바뀐 날짜만)</label><br>
+    오늘부터 <input id="ongi-days" type="number" min="1" max="${MAX_DAYS}" style="width:48px"> 일</div>
+    <div id="ongi-status" style="color:#8c6849;font-size:13px"></div>
+    <div id="ongi-out" style="max-height:300px;overflow:auto;margin:8px 0;white-space:pre-line;font-size:13px"></div>
+    <button id="ongi-prev">이 날짜 미리보기</button> <button id="ongi-apply" disabled>적용</button> <button id="ongi-all">전체 맞추기</button>`;
+  document.body.appendChild(box);
+  const $ = (s) => box.querySelector(s);
+  const out = $("#ongi-out"), status = $("#ongi-status");
+  const days = () => Math.min(Math.max(Number($("#ongi-days").value) || 14, 1), MAX_DAYS);
+  $("#ongi-days").value = GM_getValue(K("days"), 14);
+  $("#ongi-auto").checked = GM_getValue(K("auto"), false);
+  $("#ongi-days").onchange = () => GM_setValue(K("days"), days());
+  $("#ongi-auto").onchange = () => { GM_setValue(K("auto"), $("#ongi-auto").checked); if ($("#ongi-auto").checked) tick(false); else status.textContent = "자동 꺼짐"; };
+
+  let busy = false, pending = null;
+  const applied = () => GM_getValue(K("applied"), {}); // date → { "09:00": true, … } 마지막으로 맞춘 계획
+  const saveApplied = (date, plan) => { const a = applied(); a[date] = plan; for (const d of Object.keys(a)) if (d < kstToday()) delete a[d]; GM_setValue(K("applied"), a); };
+  const planObj = (slots) => Object.fromEntries((slots || []).map((s) => [s.time, s.open]));
+  const same = (a, b) => !!a && !!b && JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+
+  async function preview() {
+    if (busy) return;
+    busy = true; pending = null; $("#ongi-apply").disabled = true;
+    try {
+      const date = shownDate();
+      if (!date) throw new Error("화면의 날짜를 읽지 못했어요");
+      out.textContent = `${date} 캘린더 읽는 중…`;
+      const j = await fetchPlan(date, 1);
+      const slots = j.dates[date] || [];
+      const r = await syncShown(new Map(slots.map((s) => [s.time, s.open])), true);
+      out.textContent = [`${j.branch} · ${date}`, ...r.lines, "", r.changed.length ? `바꿀 곳 ${r.changed.length}개 (✱). 맞으면 [적용]` : "이미 캘린더와 같아요"].join("\n");
+      pending = { date, slots };
+      $("#ongi-apply").disabled = !r.changed.length;
+      if (!r.changed.length) saveApplied(date, planObj(slots));
+    } catch (e) { out.textContent = "⚠ " + e.message; }
+    busy = false;
+  }
+
+  async function apply() {
+    if (!pending || busy) return;
+    busy = true; $("#ongi-apply").disabled = true;
+    try {
+      if (shownDate() !== pending.date) await goTo(pending.date);
+      const r = await syncShown(new Map(pending.slots.map((s) => [s.time, s.open])), false);
+      if (!r.fails.length) saveApplied(pending.date, planObj(pending.slots));
+      out.textContent += r.fails.length ? `\n\n⚠ 안 바뀐 시간: ${r.fails.join(", ")}` : `\n\n적용했어요 (${r.changed.length}곳).`;
+    } catch (e) { out.textContent += "\n⚠ " + e.message; }
+    busy = false;
+  }
+
+  /** 자동/전체: 계획을 한 번에 받아 바뀐 날짜만(full이면 전부) 네이버 화면을 넘기며 맞춘다 */
+  async function tick(full) {
+    if (busy) return;
+    busy = true;
+    const start = shownDate();
+    try {
+      const today = kstToday(), n = days();
+      status.textContent = `${hm()} 캘린더 확인 중…`;
+      const j = await fetchPlan(today, n);
+      const done = applied();
+      const todo = Object.keys(j.dates).sort().filter((d) => full || !same(done[d], planObj(j.dates[d])));
+      const log = [];
+      for (const [i, d] of todo.entries()) {
+        status.textContent = `${hm()} ${d} 맞추는 중… (${i + 1}/${todo.length})`;
+        await goTo(d);
+        const r = await syncShown(new Map(j.dates[d].map((s) => [s.time, s.open])), false);
+        if (!r.fails.length) saveApplied(d, planObj(j.dates[d]));
+        log.push(`${d.slice(5)} ${r.changed.length ? r.changed.join(" ") + " 바꿈" : "그대로"}${r.fails.length ? " ⚠ " + r.fails.join(" ") + " 실패" : ""}`);
+      }
+      if (full) GM_setValue(K("fullDay"), today);
+      if (start && todo.length && shownDate() !== start) await goTo(start).catch(() => null);
+      if (log.length) out.textContent = log.join("\n");
+      status.textContent = `${hm()} ${todo.length ? `${todo.length}일 맞춤` : "바뀐 것 없음"}${$("#ongi-auto").checked ? ` · 다음 확인 ${EVERY_MIN}분 뒤` : ""}`;
+    } catch (e) { status.textContent = `${hm()} ⚠ ${e.message}`; }
+    busy = false;
+  }
+
+  $("#ongi-prev").onclick = preview;
+  $("#ongi-apply").onclick = apply;
+  $("#ongi-all").onclick = () => tick(true);
+
+  // 자동: 5분마다 바뀐 날짜만. 새벽 FULL_HOUR시 이후 그날 첫 확인은 전체 점검(직원이 손으로 바꾼 것까지)
+  setInterval(() => {
+    if (!$("#ongi-auto").checked) return;
+    tick(kstHour() >= FULL_HOUR && GM_getValue(K("fullDay"), "") !== kstToday());
+  }, EVERY_MIN * 60e3);
+  // 로그인 유지: 자동이 켜져 있으면 6시간마다 새로고침
+  setTimeout(() => { if ($("#ongi-auto").checked && !busy) location.reload(); }, 6 * 3600e3);
+  if ($("#ongi-auto").checked) { status.textContent = "자동 켜짐 · 곧 확인합니다"; setTimeout(() => tick(false), 4000); }
 })();
