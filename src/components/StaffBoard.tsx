@@ -969,7 +969,7 @@ function vname(label: string) {
 type NaverItem = { at: string; branch: string; name: string; product: string; when: string; action: string; result: string; trainer?: string; raw: string };
 /** 네이버 예약 자동 등록 (2026-12-30): MacroDroid 설정값 + 최근 처리 기록 */
 function NaverSync({ staffKey }: { staffKey: string }) {
-  const [d, setD] = useState<{ key: string; items: NaverItem[]; names: Record<string, string>; stores: { branch: string; stores: string[] }[] } | null>(null);
+  const [d, setD] = useState<{ key: string; items: NaverItem[]; names: Record<string, string>; stores: { branch: string; stores: string[] }[]; beats?: { biz: string; branch: string; at: string; ok: boolean; msg: string }[] } | null>(null);
   const [err, setErr] = useState("");
   const load = useCallback(() => {
     setErr("");
@@ -993,6 +993,19 @@ function NaverSync({ staffKey }: { staffKey: string }) {
               <small style={{ wordBreak: "break-all" }}>MacroDroid URL 칸에 넣을 주소: <b>{`${url}?key=${d.key}&title=[not_title]&text=[notification]`}</b></small>
               <button className="att-btn" style={{ alignSelf: "flex-start", marginTop: 6 }} onClick={() => navigator.clipboard?.writeText(`${url}?key=${d.key}&title=[not_title]&text=[notification]`).then(() => alert("복사했어요. MacroDroid URL 칸에 붙여 넣으세요."), () => alert("복사가 안 돼요. 주소를 길게 눌러 복사해 주세요."))}>주소 복사</button>
               <small>연결된 업체명: {d.stores.length ? d.stores.map((s) => `${s.branch}=${s.stores.join("/")}`).join(" · ") : "아직 없음"}</small>
+            </div>
+          </div>
+          {/* 2027-01-01: 네이버 간편예약관리 자동 맞추기(노트북 스크립트) 지점별 마지막 확인 */}
+          <div className="att-box" style={{ marginBottom: 16 }}>
+            <span>네이버 첫 방문 자동 맞추기 (5분마다)</span>
+            <div style={{ flexDirection: "column", gap: 4 }}>
+              {!d.beats?.length && <small>아직 신호가 없어요. 노트북의 간편예약관리 탭에서 &ldquo;자동&rdquo;을 켜 주세요.</small>}
+              {d.beats?.map((b) => {
+                const min = Math.round((Date.now() - Date.parse(b.at)) / 60000);
+                const good = b.ok && min <= 15;
+                return <small key={b.biz}>{good ? "✅" : "⚠️"} <b>{b.branch}</b> · 마지막 확인 {min < 1 ? "방금" : min < 120 ? `${min}분 전` : new Date(b.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}{b.msg ? ` · ${b.msg}` : ""}</small>;
+              })}
+              <small>1시간 넘게 신호가 없으면 관리자에게 문자가 가요.</small>
             </div>
           </div>
           <div className="toolbar att-tools"><span className="vnote">최근 {d.items.length}건</span><button className="btn-ghost" onClick={load}>새로고침</button></div>

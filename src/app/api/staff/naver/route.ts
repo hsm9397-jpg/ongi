@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { staffAuthorized } from "@/lib/staffAuth";
 import { naverHookKey, readNaverLog } from "@/lib/naver";
 import { BRANCHES } from "@/config/branches";
+import { readBeats } from "@/lib/naverBeat";
 
 export const dynamic = "force-dynamic";
 
@@ -10,5 +11,5 @@ export async function GET(req: Request) {
   if (!staffAuthorized(req)) return NextResponse.json({ error: "비밀번호가 맞지 않아요." }, { status: 401 });
   const names = Object.fromEntries(BRANCHES.map((b) => [b.id, b.short]));
   const stores = BRANCHES.filter((b) => b.naverStore?.length).map((b) => ({ branch: b.short, stores: b.naverStore }));
-  return NextResponse.json({ key: naverHookKey(), items: await readNaverLog(), names, stores }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ key: naverHookKey(), items: await readNaverLog(), names, stores, beats: await readBeats().catch(() => []) }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runAfterTrial } from "@/lib/afterTrial";
 import { staffAuthorized } from "@/lib/staffAuth";
 import { checkTrialDbs } from "@/lib/trial";
+import { checkBeats } from "@/lib/naverBeat";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -12,6 +13,8 @@ export async function GET(req: Request) {
   const fromCron = secret ? req.headers.get("authorization") === `Bearer ${secret}` : /vercel-cron/i.test(req.headers.get("user-agent") ?? "");
   if (!fromCron) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   try {
+    // 네이버 간편예약관리 자동 맞추기 감시 (2027-01-01)
+    await checkBeats().catch((e) => console.error("naver beat", e));
     const items = await runAfterTrial({ send: true });
     return NextResponse.json({ sent: items.filter((i) => i.status === "sent").length });
   } catch (e) {

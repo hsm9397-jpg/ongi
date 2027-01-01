@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { BRANCHES, Branch, Trainer } from "@/config/branches";
 import { getAvailability } from "@/lib/availability";
 import { naverHookKey } from "@/lib/naver";
+import { saveBeat } from "@/lib/naverBeat";
 import { addDays, todayKst } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,19 @@ export const dynamic = "force-dynamic";
  *  첫 방문 상품 스위치를 캘린더에 맞춰 켜고 끈다. GET ?key=(네이버 연동 key)&biz=1538431&date=2027-01-04[&days=7]
  *  open = 그 시간에 빈 선생님이 있음(근무시간·오픈·휴무 반영, 회원 예약 마감 규칙은 무시). */
 const CORS = { "Access-Control-Allow-Origin": "https://partner.booking.naver.com", "Cache-Control": "no-store" };
+
+const keyOk = (got: string) => { const want = naverHookKey(); return !!want && want.length === got.length && timingSafeEqual(Buffer.from(want), Buffer.from(got)); };
+
+/** 스크립트 "살아 있음" 신호: POST { key, biz, ok, msg } */
+export async function POST(req: Request) {
+  const b = await req.json().catch(() => ({}));
+  if (!keyOk(String(b.key ?? ""))) return NextResponse.json({ error: "key" }, { status: 401, headers: CORS });
+  const biz = String(b.biz ?? "");
+  const branch = BRANCHES.find((x) => (bizOf(x.naverTrial) === biz || EXTRA_BIZ[biz] === x.id) && x.only !== "pt");
+  if (!branch) return NextResponse.json({ error: "biz" }, { status: 404, headers: CORS });
+  await saveBeat({ biz, branch: branch.short, at: new Date().toISOString(), ok: !!b.ok, msg: String(b.msg ?? "").slice(0, 120) });
+  return NextResponse.json({ ok: true }, { headers: CORS });
+}
 
 const bizOf = (url?: string) => url?.match(/bizes\/(\d+)/)?.[1];
 // 간편예약관리 업체 번호가 홈페이지 첫 방문 링크와 다른 지점 (선릉: 예전 업체 1759220에서 관리, 2027-01-01 대표 캡처)

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.7
+// @version      0.8
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -279,6 +279,13 @@
     busy = false;
   }
 
+  /** 온기 서버에 "살아 있음" 신호 (직원 화면 표시, 1시간 없으면 관리자 문자) */
+  function beat(ok, msg) {
+    const key = GM_getValue("ongiKey", "");
+    if (!key) return;
+    GM_xmlhttpRequest({ method: "POST", url: API, headers: { "Content-Type": "application/json" }, data: JSON.stringify({ key, biz, ok, msg }), onload: () => {}, onerror: () => {} });
+  }
+
   /** 자동/전체: 상품별 계획을 한 번에 받아 바뀐 날짜만(full이면 전부) 네이버 화면을 넘기며 맞춘다 */
   async function tick(full) {
     if (busy) return;
@@ -314,8 +321,10 @@
       if (start && todo.length && shownDate() !== start) await goTo(start).catch(() => null);
       if (log.length) out.textContent = log.join("\n");
       status.textContent = `${hm()} ${todo.length ? `${todo.length}일 맞춤` : "바뀐 것 없음"}${$("#ongi-auto").checked ? ` · 다음 확인 ${EVERY_MIN}분 뒤` : ""}`;
+      beat(true, todo.length ? `${todo.length}일 맞춤` : "바뀐 것 없음");
     } catch (e) {
       status.textContent = `${hm()} ⚠ ${e.message}`;
+      beat(false, e.message);
       if (start && shownDate() !== start) await goTo(start).catch(() => null);
     }
     busy = false;
