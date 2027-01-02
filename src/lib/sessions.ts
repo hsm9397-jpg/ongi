@@ -25,7 +25,7 @@ const dateOf = (p?: Prop) => ((p?.date as { start?: string } | null)?.start ?? "
 
 /** "10회", "근막이완10회(1주년)" → 10. 체험·PT·숫자 없음 → null */
 export function totalOf(program: string): number | null {
-  if (/체험|PT/i.test(program)) return null;
+  if (/체험|PT|MRP/i.test(program)) return null;
   const m = program.match(/(\d+)\s*회/);
   return m ? Number(m[1]) : null;
 }
@@ -84,10 +84,14 @@ async function historyIn(db: string, name: string): Promise<HistoryRow[]> {
       if (normName(plainText(row.properties[titleProp])) !== name) return;
       const props = Object.entries(row.properties);
       const date = dateOf(props.find(([, p]) => p.type === "date")?.[1]);
-      const rel = props.find(([n, p]) => p.type === "relation" && (n.includes("서비스") || n.includes("프로그램")))?.[1];
-      const ids = ((rel?.relation as { id: string }[]) ?? []).map((x) => x.id);
+      // 2027-01-02: 본점 '서비스명'+'서비스명(구)', 신반포 '프로그램(2027)'+'프로그램(구)'처럼 칸이 둘 → 값이 있는 칸을 씀(새 칸 우선)
+      const rels = props
+        .filter(([n, p]) => p.type === "relation" && (n.includes("서비스") || n.includes("프로그램")))
+        .sort(([a], [b]) => Number(a.includes("구")) - Number(b.includes("구")));
+      const ids = rels.map(([, p]) => ((p.relation as { id: string }[]) ?? []).map((x) => x.id)).find((x) => x.length) ?? [];
       if (!date || !ids.length) return;
-      const program = await programTitle(ids[0]);
+      const program = await programTitle(ids[0]).catch((e) => { console.error("programTitle", ids[0], e); return ""; });
+      if (!program) return;
       out.push({ date, program, branch: BRANCH_OF[db] ?? "", total: totalOf(program), db });
     })
   );
