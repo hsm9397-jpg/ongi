@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.8
+// @version      0.8.1
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -195,8 +195,7 @@
       const now = isOn(r.sw);
       lines.push(`${r.time}  ${now ? "켜짐" : "꺼짐"} → ${target ? "켜기" : "끄기"}${now === target ? " (그대로)" : " ✱"}`);
       if (now === target) continue;
-      // 이미 정원이 다 찬 시간(예: 1/1)은 끄지 않고 둔다 (예약이 있는 칸을 건드리지 않기 위해, 어차피 더 안 받음)
-      if (!target && isFull(r, product)) { lines[lines.length - 1] = `${r.time}  켜짐 (정원 참, 그대로)`; continue; }
+      // 2027-01-02 대표 요청: 정원이 찬 칸(1/1)도 캘린더에 맞춰 끔 (눈으로 확인하기 쉽게). 기존 예약에 영향이 없는지는 아직 미확인
       changed.push(r.time);
       if (dryRun) continue;
       r.sw.click();
