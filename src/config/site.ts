@@ -168,8 +168,8 @@ export const BRANCH_CARDS: { id: string; title: string; photo: string; more?: st
     photo: `${IMG}/2026/9/6/2026-9-6-1788738958963.webp`,
     more: ["/branches/main/1-w.webp", "/branches/main/2-w.webp", "/branches/main/3.webp", "/branches/main/4.webp"],
     tags: ["잠원동 1호점", "본점", "1인 공간", "성별 무관"],
-    // 2026-11-10 대표: '대표 진행' 문구 삭제 (신규는 선릉점으로 안내)
-    points: ["PT, 근막이완, 근막이완+PT 결합 프로그램"],
+    // 2027-01-02 대표: '대표가 진행' 다시 추가, 프로그램 줄은 그 아래
+    points: ["대표가 진행", "PT, 근막이완, 근막이완+PT 결합 프로그램"],
   },
   {
     id: "priv",
