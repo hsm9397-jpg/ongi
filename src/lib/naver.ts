@@ -102,6 +102,14 @@ export async function handleNaver(title: string, text: string, now = new Date())
     return { ok: true, result: "테스트 기간이라 건너뜀" };
   }
 
+  // 2027-01-02 대표: 매장 폰 + 대표 폰 두 대가 같은 알림을 보내도 한 번만 처리 (2분 안 같은 지점·이름·시각·종류)
+  const kind = p.action === "cancel" ? "c" : p.action === "change" ? "m" : p.action === "new" ? "n" : "o";
+  if (kind !== "o") {
+    const dupKey = `nvdup:${p.branch.id}:${p.name}:${p.date}:${p.hour}:${kind}`;
+    const [got] = (await pipeline([["SET", dupKey, "1", "NX", "EX", "120"]]).catch(() => ["OK"])) as (string | null)[];
+    if (got === null) return { ok: true, result: "다른 폰에서 이미 받음" };
+  }
+
   // 변경: 같은 이름의 자동 등록 일정(앞뒤 60일)을 지우고 새 시간으로 다시 등록. 없으면 새로 등록 (2026-12-30)
   let moved = "";
   if (p.action === "change") {
