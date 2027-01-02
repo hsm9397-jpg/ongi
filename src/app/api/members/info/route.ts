@@ -17,8 +17,8 @@ export async function POST(req: Request) {
     if (m.group === "금액권") {
       return NextResponse.json({ kind: "wallet", trainer: m.trainer ?? null, wallets: await walletOf(m.id) });
     }
-    const names = [...new Set((await linkedGroup(m.name, m.id).catch(() => [m])).map((g) => g.name))];
-    const [histLists, left] = await Promise.all([Promise.all(names.map(historyOf)), remainingOf(m.name, m.id)]);
+    const grp = (await linkedGroup(m.name, m.id).catch(() => [m])).filter((g, i, a) => a.findIndex((x) => x.name === g.name) === i);
+    const [histLists, left] = await Promise.all([Promise.all(grp.map((g) => historyOf(g.name, g.id))), remainingOf(m.name, m.id)]);
     const history = histLists.flat().sort((a, b) => a.date.localeCompare(b.date));
     return NextResponse.json({ kind: "sessions", trainer: m.group, history, remaining: left?.remaining ?? null, total: left?.total ?? null });
   } catch (e) {

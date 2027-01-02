@@ -4,7 +4,8 @@
 // - 회원권을 다 쓰면 회차를 1부터 다시 적는다. 그래서 마지막 '1' 이후의 최대 회차가 현재 회원권의 사용 횟수.
 // - 마지막 '1' 날짜 이전(같은 날 포함) 마지막 등록 = 지금 쓰는 회원권, 그 뒤 등록분은 아직 시작 전이라 통째로 남는다.
 import { normName, notion, plainText, schemaOf } from "./notion";
-import { linkedGroup } from "./members";
+import { linkedGroup, validMembers } from "./members";
+import { BRANCHES } from "@/config/branches";
 
 type Prop = { type: string; [k: string]: unknown };
 type Row = { id: string; properties: Record<string, Prop> };
@@ -39,7 +40,7 @@ async function programTitle(pageId: string): Promise<string> {
   return t;
 }
 
-export type HistoryRow = { date: string; program: string; branch: string; total: number | null };
+export type HistoryRow = { date: string; program: string; branch: string; total: number | null; db?: string };
 
 const BRANCH_OF: Record<string, string> = {
   "28346121f7658009936ef563ffe67ab9": "온기 PT&근막이완 (잠원동 1호점)",
@@ -47,6 +48,29 @@ const BRANCH_OF: Record<string, string> = {
   "34f46121f76580889991f2be9c2e1b95": "신반포스퀘어점",
   "25c1832e36d34eb0800f3a5e3d61e521": "선릉점",
 };
+
+const DB_BRANCH: Record<string, string> = {
+  "28346121f7658009936ef563ffe67ab9": "main",
+  "3c646121f76580a4a078fe1e650b3b7b": "priv",
+  "34f46121f76580889991f2be9c2e1b95": "sbp",
+  "25c1832e36d34eb0800f3a5e3d61e521": "sl",
+};
+
+/** 2027-01-02 대표: 잔여 회차는 담당 선생님 지점 매출 현황의 등록만 센다
+ *  (계기: 다른 지점에 같은 이름의 다른 회원이 있어 잔여가 잘못 나옴) */
+function ownBranchOnly(rows: HistoryRow[], trainer?: string): HistoryRow[] {
+  if (!trainer) return rows;
+  const bid = BRANCHES.find((b) => b.trainers.some((t) => t.name === trainer))?.id;
+  if (!bid) return rows;
+  return rows.filter((h) => DB_BRANCH[h.db ?? ""] === bid || (bid === "pt" && DB_BRANCH[h.db ?? ""] === "main"));
+}
+
+/** 회원 페이지 ID → 담당 선생님 이름 (횟수권은 group = 담당자) */
+async function trainerOfPage(pageId?: string): Promise<string | undefined> {
+  if (!pageId) return undefined;
+  const m = (await validMembers().catch(() => null))?.find((x) => x.id === pageId);
+  return m ? (m.group === "금액권" ? m.trainer ?? undefined : m.group) : undefined;
+}
 
 async function historyIn(db: string, name: string): Promise<HistoryRow[]> {
   const out: HistoryRow[] = [];
@@ -64,21 +88,22 @@ async function historyIn(db: string, name: string): Promise<HistoryRow[]> {
       const ids = ((rel?.relation as { id: string }[]) ?? []).map((x) => x.id);
       if (!date || !ids.length) return;
       const program = await programTitle(ids[0]);
-      out.push({ date, program, branch: BRANCH_OF[db] ?? "", total: totalOf(program) });
+      out.push({ date, program, branch: BRANCH_OF[db] ?? "", total: totalOf(program), db });
     })
   );
   return out;
 }
 
 /** 등록 이력 전체 (체험·PT 포함, 날짜순) */
-export async function historyOf(name: string): Promise<HistoryRow[]> {
+export async function historyOf(name: string, pageId?: string): Promise<HistoryRow[]> {
   if (process.env.DEMO_MODE === "1") return [{ date: "2026-07-10", program: "체험(7)", branch: "신반포스퀘어점", total: null }, { date: "2026-07-10", program: "10회", branch: "신반포스퀘어점", total: 10 }];
   const all = (await Promise.all(SALES_DBS().map((db) => historyIn(db, name)))).flat();
-  return all.sort((a, b) => a.date.localeCompare(b.date));
+  const mine = ownBranchOnly(all, await trainerOfPage(pageId));
+  return mine.sort((a, b) => a.date.localeCompare(b.date)).map(({ db: _db, ...h }) => h);
 }
 
-async function registrations(name: string): Promise<Reg[]> {
-  return (await historyOf(name)).filter((h) => h.total).map((h) => ({ date: h.date, total: h.total! }));
+async function registrations(name: string, pageId?: string): Promise<Reg[]> {
+  return (await historyOf(name, pageId)).filter((h) => h.total).map((h) => ({ date: h.date, total: h.total! }));
 }
 
 /** 회원 페이지 안의 '방문 기록' DB (최상위 또는 칸 나누기 안) */
@@ -145,8 +170,7 @@ export async function remainingOf(name: string, pageId: string): Promise<{ remai
     // 회차 공유 회원(각자 노션 페이지)이면 등록·방문 기록을 합쳐서 계산 (2026-12-09)
     const group = await linkedGroup(name, pageId).catch(() => [{ name, id: pageId }]);
     const pages = [...new Set(group.map((g) => g.id))];
-    const names = [...new Set(group.map((g) => g.name))];
-    const [regLists, visitLists] = await Promise.all([Promise.all(names.map(registrations)), Promise.all(pages.map(visits))]);
+    const [regLists, visitLists] = await Promise.all([Promise.all(group.filter((g, i, a) => a.findIndex((x) => x.name === g.name) === i).map((g) => registrations(g.name, g.id))), Promise.all(pages.map(visits))]);
     const regs = regLists.flat().sort((a, b) => a.date.localeCompare(b.date));
     const vs = visitLists.flat();
     const v = computeRemaining(regs, vs);
@@ -231,7 +255,7 @@ export async function autoVisit(name: string, pageId: string, date: string, slot
   if (!db) return { ok: false, reason: "방문 기록 DB 없음" };
   const group = await linkedGroup(name, pageId).catch(() => [{ name, id: pageId }]);
   const [regLists, visitLists] = await Promise.all([
-    Promise.all([...new Set(group.map((g) => g.name))].map(registrations)),
+    Promise.all(group.filter((g, i, a) => a.findIndex((x) => x.name === g.name) === i).map((g) => registrations(g.name, g.id))),
     Promise.all([...new Set(group.map((g) => g.id))].map(visits)),
   ]);
   const vs = visitLists.flat().sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n);
@@ -422,7 +446,7 @@ export async function probeMember(q: string) {
   for (const m of members.slice(0, 3)) {
     try {
       const group = await linkedGroup(m.name, m.id);
-      const hist = await historyOf(m.name);
+      const hist = await historyOf(m.name, m.id);
       const left = await remainingOf(m.name, m.id);
       out.lookups.push({ name: m.name, group, history: hist, left });
     } catch (e) { out.lookups.push({ name: m.name, error: String((e as Error).message).slice(0, 300) }); }

@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     const names = new Set((b?.trainers ?? []).map((t) => t.name));
     const list = ((await validMembers()) ?? []).filter((m) => m.group !== "금액권" && m.name.includes(q) && (!b || names.has(m.trainer ?? m.group))).slice(0, 8);
     const people = await Promise.all(list.map(async (m) => {
-      const [hist, left] = await Promise.all([historyOf(m.name).catch(() => []), remainingOf(m.name, m.id).catch(() => null)]);
+      const [hist, left] = await Promise.all([historyOf(m.name, m.id).catch(() => []), remainingOf(m.name, m.id).catch(() => null)]);
       const regs = hist.filter((h) => h.total).map((h) => ({ date: h.date, program: h.program, total: h.total!, branch: h.branch }));
       return { name: m.name, trainer: m.trainer ?? m.group, regs, used: left ? Math.max(0, left.total - left.remaining) : null };
     }));
@@ -100,7 +100,7 @@ async function autoChecks(a: { name: string; method: PayMethod; used: number; pr
     const m = ((await validMembers()) ?? []).find((x) => x.name === a.name && x.group !== "금액권");
     if (!m) out.push("노션 유효 회원에서 못 찾음");
     else {
-      const [hist, left] = await Promise.all([historyOf(m.name).catch(() => []), remainingOf(m.name, m.id).catch(() => null)]);
+      const [hist, left] = await Promise.all([historyOf(m.name, m.id).catch(() => []), remainingOf(m.name, m.id).catch(() => null)]);
       const regs = hist.filter((h) => h.total);
       const last = regs[regs.length - 1];
       if (last && a.regDate && last.date !== a.regDate) out.push(`노션 최근 등록일(${last.date})과 다름`);
