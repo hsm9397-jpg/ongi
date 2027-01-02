@@ -169,7 +169,7 @@ export const BRANCH_CARDS: { id: string; title: string; photo: string; more?: st
     more: ["/branches/main/1-w.webp", "/branches/main/2-w.webp", "/branches/main/3.webp", "/branches/main/4.webp"],
     tags: ["잠원동 1호점", "본점", "1인 공간", "성별 무관"],
     // 2027-01-02 대표: '대표가 진행' 다시 추가, 프로그램 줄은 그 아래
-    points: ["대표가 진행", "PT, 근막이완, 근막이완+PT 결합 프로그램"],
+    points: ["PT, 근막이완, 근막이완+PT 결합 프로그램", "대표가 진행"],
   },
   {
     id: "priv",
@@ -202,7 +202,7 @@ export const GUIDE = [
   { q: "여자 선생님을 원해요", a: "신반포스퀘어점 (여성만 신청 가능)" },
   { q: "1인 전용 공간을 원해요", a: "온기 근막이완 (잠원동 2호점)" },
   { q: "여러 명이 함께 받고 싶어요", a: "선릉점 (3룸)" },
-  { q: "대표 원장이 진행하길 원해요", a: "온기 PT&근막이완 (잠원동 1호점)" },
+  { q: "대표 원장님이 진행하길 원해요", a: "온기 PT&근막이완 (잠원동 1호점)" },
 ];
 
 export const TEAM: { name: string; role: string; photo: string; link?: string }[] = [
