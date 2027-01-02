@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         온기 · 네이버 간편예약관리 캘린더 맞추기
 // @namespace    https://www.온기.com
-// @version      0.8.1
+// @version      0.8.2
 // @description  간편예약관리 화면에서 "첫 방문" 상품 스위치를 온기 구글 캘린더 빈자리에 맞춰 켜고 끈다. 미리보기·적용 + 5분마다 자동(바뀐 날짜만), 새벽 전체 점검.
 // @match        https://partner.booking.naver.com/bizes/*/simple-management*
 // @grant        GM_xmlhttpRequest
@@ -313,8 +313,10 @@
           if (r.changed.length) parts.push(`${names.length > 1 ? (((nm.match(/\((.*)\)/) || [])[1]) || "일반").slice(0, 6) + " " : ""}${r.changed.join(" ")}`);
           fails.push(...r.fails);
         }
-        if (!fails.length) saveApplied(d, plansObj(planFor(d)));
-        log.push(none ? `${d.slice(5)} 스위치 없음 (건너뜀)` : `${d.slice(5)} ${parts.length ? parts.join(" / ") + " 바꿈" : "그대로"}${fails.length ? " ⚠ " + fails.join(" ") + " 실패" : ""}`);
+        // 2027-01-02: 계획에 시간이 있는데 스위치를 못 찾았으면(화면이 덜 그려짐 등) 완료로 저장하지 않고 다음 확인 때 다시 시도
+        const expected = names.some((nm) => planFor(d)[nm].some((x) => d > today || x.time > hm()));
+        if (!fails.length && !(none && expected)) saveApplied(d, plansObj(planFor(d)));
+        log.push(none ? `${d.slice(5)} 스위치 없음 (${expected ? "다음 확인 때 다시" : "건너뜀"})` : `${d.slice(5)} ${parts.length ? parts.join(" / ") + " 바꿈" : "그대로"}${fails.length ? " ⚠ " + fails.join(" ") + " 실패" : ""}`);
       }
       if (full) GM_setValue(K("fullDay"), today);
       if (start && todo.length && shownDate() !== start) await goTo(start).catch(() => null);
